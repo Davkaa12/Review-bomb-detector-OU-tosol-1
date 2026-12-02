@@ -46,3 +46,16 @@ python src/fetch_reviews.py --pad 60  # довтолгоо ±60 хоногийн
 
 ## Тайлан
 `reports/` — долоо хоногийн явцын тайлан (`make_week11.py` загвараас үүсгэнэ).
+
+## 2. Amazon Reviews 2023 (симуляцийн туршилтад)
+```
+# data/raw/amazon/ руу All_Beauty, Video_Games ангиллыг татна:
+# https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/review_categories/<Category>.jsonl.gz
+python src/amazon_prep.py --top 100   # -> data/processed/amazon_reviews.parquet
+```
+
+## 3. Цэвэрлэгээ, өдрийн онцлог, EDA
+```
+python src/features.py        # -> data/processed/steam_clean.parquet, daily_features.parquet
+python notebooks/make_eda.py  # -> notebooks/01_eda.ipynb, reports/figures/*.png
+```
