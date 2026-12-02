@@ -78,8 +78,9 @@ python src/baseline.py --data manual   # Helldivers 2 -> reports/*_manual.csv
 | Amazon (40 симуляц) | z-score v2 | 0.01 | 0.35 | 0.03 |
 | Amazon (40 симуляц) | Isolation Forest v2 | 0.17 | 0.23 | 0.19 |
 
-## 5. Power BI dashboard
+## 5. Веб апп (Streamlit)
+Хэрэглэгч Steam тоглоомын нэр / App ID оруулж review bomb болсон эсэхийг шалгана; судалгааны үр дүнг харуулна.
 ```
-python src/export_powerbi.py   # -> dashboard/*.csv
+python src/export_dashboard.py      # судалгааны үр дүн -> dashboard/*.csv
+streamlit run app/streamlit_app.py  # http://localhost:8501
 ```
-Угсрах заавар: `dashboard/POWERBI_GUIDE.md`, файл: `dashboard/ReviewBombDetector.pbix`.

@@ -1,4 +1,4 @@
-"""Power BI dashboard-д зориулсан цэвэр хүснэгтүүд (CSV, UTF-8 BOM) үүсгэнэ.
+"""Dashboard (веб апп)-д зориулсан цэвэр хүснэгтүүд (CSV, UTF-8 BOM) үүсгэнэ.
 
 Оролт:  data/processed/*.parquet, reports/*.csv, games.csv, data/labels/*.csv
 Гаралт: dashboard/
@@ -9,7 +9,7 @@
   episodes.csv     — довтолгооны эпизод бүр ба эхлэлийн алдаа
   summary.csv      — гол тоонууд (картанд)
 
-Ажиллуулах: python src/export_powerbi.py
+Ажиллуулах: python src/export_dashboard.py
 """
 from __future__ import annotations
 

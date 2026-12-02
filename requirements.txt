@@ -10,3 +10,5 @@ seaborn
 nbformat
 nbconvert
 ipykernel
+streamlit
+plotly
