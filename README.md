@@ -77,3 +77,9 @@ python src/baseline.py --data manual   # Helldivers 2 -> reports/*_manual.csv
 | Helldivers 2 (гар шошго) | z-score v2 | 1.00 | 0.75 | 0.86 |
 | Amazon (40 симуляц) | z-score v2 | 0.01 | 0.35 | 0.03 |
 | Amazon (40 симуляц) | Isolation Forest v2 | 0.17 | 0.23 | 0.19 |
+
+## 5. Power BI dashboard
+```
+python src/export_powerbi.py   # -> dashboard/*.csv
+```
+Угсрах заавар: `dashboard/POWERBI_GUIDE.md`, файл: `dashboard/ReviewBombDetector.pbix`.

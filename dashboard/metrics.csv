@@ -1,0 +1,9 @@
+﻿source,version,method,precision,recall,f1,n_pred,n_true,n_days
+Steam (Valve шошго),v1,z-score,0.8890,0.1000,0.1800,9,80,652
+Steam (Valve шошго),v1,Isolation Forest,0.2580,0.2120,0.2330,66,80,652
+Steam (Valve шошго),v2,z-score,0.9670,0.3620,0.5270,30,80,624
+Steam (Valve шошго),v2,Isolation Forest,0.5560,0.4380,0.4900,63,80,624
+Steam (гар шошго),v2,z-score,1.0000,0.7500,0.8570,3,4,110
+Steam (гар шошго),v2,Isolation Forest,0.3640,1.0000,0.5330,11,4,110
+Amazon (симуляц),v2,z-score,0.0130,0.3500,0.0250,5950,220,162759
+Amazon (симуляц),v2,Isolation Forest,0.1670,0.2320,0.1940,305,220,162759
