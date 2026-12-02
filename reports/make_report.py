@@ -13,7 +13,7 @@ import docx
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = Path(r"C:\Users\Davaanyam\Downloads\DS-2203 Долоо хоногийн явцын тайлан (загвар).docx")
+TEMPLATE = ROOT / "docs" / "DS-2203 Долоо хоногийн явцын тайлан (загвар).docx"
 REPO = "https://github.com/Davkaa12/Review-bomb-detector-OU-tosol-1"
 WEEK = sys.argv[1]  # "11", "12" эсвэл "11-12"
 C10 = "7b937d3"  # Steam скриптүүд
@@ -21,7 +21,7 @@ C11 = sys.argv[2] if len(sys.argv) > 2 else None  # Amazon
 C12 = sys.argv[3] if len(sys.argv) > 3 else None  # цэвэрлэгээ, онцлог, EDA
 TITLE = f"ReviewBombDetector ажлын явц ({WEEK}-р долоо хоног)"
 NAME = f"ReviewBombDetector_ажлын_явц_{WEEK}.docx"
-OUTS = [ROOT / "reports" / NAME, Path(r"C:\Users\Davaanyam\Downloads") / NAME]
+OUTS = [ROOT / "reports" / NAME]
 
 
 def link(path: str) -> str:
