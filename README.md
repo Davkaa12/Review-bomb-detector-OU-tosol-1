@@ -1,5 +1,7 @@
 # Review Bomb Detector
 
+🔗 **Веб апп:** https://review-bomb-detector-ou-tosol-1-8o4inphzunchwbdz5sscdp.streamlit.app/
+
 Өгөгдлийн ухааны төсөл (F.ITC351) — Б.Энх-Амгалан, Г.Давааням.
 
 ## Суулгах
@@ -79,6 +81,8 @@ python src/baseline.py --data manual   # Helldivers 2 -> reports/*_manual.csv
 | Amazon (40 симуляц) | Isolation Forest v2 | 0.17 | 0.23 | 0.19 |
 
 ## 5. Веб апп (Streamlit)
+**Онлайн:** https://review-bomb-detector-ou-tosol-1-8o4inphzunchwbdz5sscdp.streamlit.app/
+
 Хэрэглэгч Steam тоглоомын нэр / App ID оруулж review bomb болсон эсэхийг шалгана; судалгааны үр дүнг харуулна.
 ```
 python src/export_dashboard.py      # судалгааны үр дүн -> dashboard/*.csv
