@@ -32,3 +32,17 @@ python src/fetch_reviews.py --pad 60  # довтолгоо ±60 хоногийн
 | `games.csv` | Нэр дэвшигч тоглоомууд (appid, нэр) |
 | `data/labels/daily_<appid>.csv` | date, n_all, n_filtered, n_offtopic, is_bomb_day |
 | `data/processed/steam_reviews.parquet` | Үнэлгээ бүр + `is_offtopic` шошго |
+
+### Сканы үр дүн (2026-12-02, 16 тоглоом)
+
+| Тоглоом | Довтолгооны цонх (Valve off-topic) |
+|---|---|
+| Borderlands 2 | 2019-04-03 … 04-14 |
+| Borderlands: The Pre-Sequel | 2019-04-03 … 04-14 |
+| Total War: ROME II | 2018-09 … 10; 2021-05 … 06 |
+| Cyberpunk 2077 | 2022-03-03 … 03-07 |
+
+Бусад 12 тоглоомд (Helldivers 2, Metro Redux, Firewatch, GTA V г.м.) Valve-ийн тэмдэглэгээ алга.
+
+## Тайлан
+`reports/` — долоо хоногийн явцын тайлан (`make_week11.py` загвараас үүсгэнэ).
