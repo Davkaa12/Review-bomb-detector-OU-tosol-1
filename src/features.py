@@ -115,6 +115,7 @@ def main() -> None:
     df.to_parquet(PROC / "steam_clean.parquet", index=False)
     d = add_labels(add_baseline_z(daily(df)))
     d.to_parquet(PROC / "daily_features.parquet", index=False)
+    d.round(4).to_csv(PROC / "daily_features.csv", index=False)  # repo-д хадгалагдах хувилбар
     print(f"өдрийн онцлог: {len(d):,} мөр ({d['appid'].nunique()} тоглоом), довтолгооны өдөр {int(d['is_bomb_day'].sum())}")
     print(d.groupby("is_bomb_day")[["n_reviews", "neg_share", "playtime_med_h", "len_med",
                                     "new_reviewer_share", "text_sim"]].median().round(3).T)
