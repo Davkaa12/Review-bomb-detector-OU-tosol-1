@@ -19,7 +19,8 @@ WEEK = sys.argv[1]  # "11", "12" эсвэл "11-12"
 C10 = "7b937d3"  # Steam скриптүүд
 C11 = sys.argv[2] if len(sys.argv) > 2 else None  # Amazon
 C12 = sys.argv[3] if len(sys.argv) > 3 else None  # цэвэрлэгээ, онцлог, EDA
-NAME = f"ReviewBombDetector_{WEEK}-r_doloo_honog.docx"
+TITLE = f"ReviewBombDetector ажлын явц ({WEEK}-р долоо хоног)"
+NAME = f"ReviewBombDetector_ажлын_явц_{WEEK}.docx"
 OUTS = [ROOT / "reports" / NAME, Path(r"C:\Users\Davaanyam\Downloads") / NAME]
 
 
@@ -158,6 +159,11 @@ else:
 
 # ---------------- бөглөх ----------------
 doc = docx.Document(TEMPLATE)
+h = doc.paragraphs[0]  # гарчиг: «DS-2203 ... (загвар)» -> TITLE
+for r in h.runs[1:]:
+    r._r.getparent().remove(r._r)
+h.runs[0].text = TITLE
+doc.core_properties.title = TITLE
 T = doc.tables
 ref_rpr = next((r._r.rPr for r in T[0].rows[1].cells[0].paragraphs[0].runs if r._r.rPr is not None), None)
 
