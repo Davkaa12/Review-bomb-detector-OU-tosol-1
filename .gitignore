@@ -5,3 +5,4 @@ data/raw/
 !data/processed/
 data/processed/*
 !data/processed/daily_features.csv
+!data/processed/manual_daily_counts.csv

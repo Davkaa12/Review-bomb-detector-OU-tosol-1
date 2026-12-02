@@ -31,6 +31,7 @@ RAW = ROOT / "data" / "raw"
 SHORT_PLAY_MIN = 120   # минут
 SHORT_TEXT = 50        # тэмдэгт
 BASE_WIN = 30          # z-score-ийн суурь цонх (хоног)
+BASE_GAP = 7           # суурь цонхны өмнө алгасах хоног (v2)
 SIM_SAMPLE = 400       # өдөрт text_sim тооцох хамгийн их үнэлгээ
 
 
@@ -89,11 +90,14 @@ def add_baseline_z(d: pd.DataFrame) -> pd.DataFrame:
         x = x.set_index("date").reindex(full).rename_axis("date").reset_index()
         x["appid"] = appid
         x["n_reviews"] = x["n_reviews"].fillna(0)
-        for col in ["n_reviews", "neg_share"]:
-            prev = x[col].shift(1).rolling(BASE_WIN, min_periods=7)
-            sd = prev.std().clip(lower=1e-3 if col == "neg_share" else 1.0)
-            x[f"z_{col}"] = (x[col] - prev.mean()) / sd
         x["log_n"] = np.log1p(x["n_reviews"])
+        # v2: тэсвэртэй z-score. Суурь = [t-BASE_GAP-BASE_WIN, t-BASE_GAP-1] өдрүүдийн медиан ба MAD.
+        # BASE_GAP хоногийг алгасах нь олон хоног үргэлжлэх довтолгооны эхний өдрүүд суурийг «бохирдуулахаас» сэргийлнэ.
+        for col, src in [("n_reviews", "log_n"), ("neg_share", "neg_share")]:
+            prev = x[src].shift(BASE_GAP + 1).rolling(BASE_WIN, min_periods=7)
+            med = prev.median()
+            mad = prev.apply(lambda w: np.nanmedian(np.abs(w - np.nanmedian(w))), raw=True) * 1.4826
+            x[f"z_{col}"] = (x[src] - med) / mad.clip(lower=0.05)
         parts.append(x)
     return pd.concat(parts, ignore_index=True)
 

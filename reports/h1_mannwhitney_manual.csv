@@ -1,0 +1,3 @@
+appid,episode_start,feature,bomb_median,prev30_median,U,p_value,significant
+553850,2024-05-03,n_reviews,93454.0,2043.5,120.0,2.156287735035363e-05,True
+553850,2024-05-03,neg_share,0.429,0.163,112.0,0.0011428324995687426,True

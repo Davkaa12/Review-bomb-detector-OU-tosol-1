@@ -59,3 +59,21 @@ python src/amazon_prep.py --top 100   # -> data/processed/amazon_reviews.parquet
 python src/features.py        # -> data/processed/steam_clean.parquet, daily_features.parquet
 python notebooks/make_eda.py  # -> notebooks/01_eda.ipynb, reports/figures/*.png
 ```
+
+## 4. Baseline илрүүлэгч, H1, симуляц (13-р долоо хоног)
+```
+python src/baseline.py                 # Steam (Valve шошго)  -> reports/baseline_metrics.csv, h1_mannwhitney.csv, episode_start_error.csv
+python src/simulate.py                 # Amazon-д 40 довтолгоо нэмнэ -> data/labels/amazon_sim_bombs.csv
+python src/baseline.py --data amazon   # -> reports/*_amazon.csv
+python src/fetch_daily_counts.py       # гар шошготой (data/labels/manual_labels.csv) тоглоомын өдрийн тоо
+python src/baseline.py --data manual   # Helldivers 2 -> reports/*_manual.csv
+```
+
+| Өгөгдөл | Арга | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Steam (5 эпизод) | z-score v1 (өмнөх 30 хоног) | 0.89 | 0.10 | 0.18 |
+| Steam (5 эпизод) | z-score v2 (медиан/MAD, 7 хоног алгассан) | 0.97 | 0.36 | 0.53 |
+| Steam (5 эпизод) | Isolation Forest v2 | 0.56 | 0.44 | 0.49 |
+| Helldivers 2 (гар шошго) | z-score v2 | 1.00 | 0.75 | 0.86 |
+| Amazon (40 симуляц) | z-score v2 | 0.01 | 0.35 | 0.03 |
+| Amazon (40 симуляц) | Isolation Forest v2 | 0.17 | 0.23 | 0.19 |
