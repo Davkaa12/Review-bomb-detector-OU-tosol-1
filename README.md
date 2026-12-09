@@ -80,6 +80,21 @@ python src/baseline.py --data manual   # Helldivers 2 -> reports/*_manual.csv
 | Amazon (40 симуляц) | z-score v2 | 0.01 | 0.35 | 0.03 |
 | Amazon (40 симуляц) | Isolation Forest v2 | 0.17 | 0.23 | 0.19 |
 
+## 4b. Ангилагч (Logistic Regression, Random Forest) ба H2
+```
+python src/classifier.py   # leave-one-game-out CV -> reports/classifier_*.csv, h2_delta_f1.csv
+```
+`base` = log_n, neg_share, z_n_reviews, z_neg_share; `full` = base + тоглосон хугацаа, текстийн урт,
+TF-IDF ижил төстэй байдал, шүүмжлэгчийн мета-өгөгдөл (түүхий утга ба өмнөх 30 хоногийн медианаас зөрүү).
+
+| Загвар | Онцлог | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Random Forest | base | 0.72 | 0.58 | 0.64 |
+| Random Forest | full | 0.88 | 0.54 | 0.67 |
+| Logistic Regression | base | 0.22 | 0.66 | 0.33 |
+
+H2 (ΔF1 ≥ 0.05): RF-д ΔF1 = +0.03 (4 тоглоомын 3-т өссөн) — **батлагдаагүй**.
+
 ## 5. Веб апп (Streamlit)
 **Онлайн:** https://review-bomb-detector-ou-tosol-1-8o4inphzunchwbdz5sscdp.streamlit.app/
 
@@ -88,3 +103,11 @@ python src/baseline.py --data manual   # Helldivers 2 -> reports/*_manual.csv
 python src/export_dashboard.py      # судалгааны үр дүн -> dashboard/*.csv
 streamlit run app/streamlit_app.py  # http://localhost:8501
 ```
+
+## 6. Chrome extension
+Steam тоглоомын хуудсанд шууд review bomb шалгалтын самбар нэмнэ (Random Forest-ийг JS руу экспортлосон, сервер хэрэггүй).
+```
+python src/export_extension_model.py   # -> extension/model.js
+node extension/test/parity.mjs         # JS = Python эсэхийг шалгана
+```
+Суулгах: `chrome://extensions` → Developer mode → Load unpacked → `extension/`. Дэлгэрэнгүй: [extension/README.md](extension/README.md).

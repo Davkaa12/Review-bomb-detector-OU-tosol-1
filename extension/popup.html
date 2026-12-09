@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<title>Review Bomb Detector</title>
+<style>
+  body { width: 300px; margin: 0; padding: 14px; background: #1b2838; color: #c6d4df; font: 13px/1.5 Arial, sans-serif; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: #fff; }
+  label { display: block; margin: 10px 0 4px; color: #8f98a0; }
+  select, button { background: #2a475e; color: #c6d4df; border: 0; border-radius: 2px; padding: 5px 8px; font-size: 13px; }
+  button { cursor: pointer; margin-top: 12px; }
+  p { margin: 6px 0; }
+  .muted { color: #8f98a0; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Review Bomb Detector</h1>
+<p>Steam дэлгүүрийн тоглоомын хуудсыг нээхэд үнийн хэсгийн дээр шалгалтын самбар гарна.</p>
+<label for="period">Шинжлэх хугацаа</label>
+<select id="period">
+  <option value="30">Сүүлийн 30 хоног</option>
+  <option value="60">Сүүлийн 60 хоног</option>
+  <option value="90">Сүүлийн 90 хоног</option>
+</select>
+<div><button id="clear" type="button">Кэш цэвэрлэх</button> <span id="msg" class="muted"></span></div>
+<p class="muted" id="info"></p>
+<p class="muted">Өгөгдлийн ухааны төсөл (F.ITC351) — Б.Энх-Амгалан, Г.Давааням.</p>
+<script src="popup.js"></script>
+</body>
+</html>

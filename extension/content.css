@@ -1,0 +1,32 @@
+#rbd-panel {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.25);
+  border-left: 3px solid #66c0f4;
+  color: #c6d4df;
+  font-family: "Motiva Sans", Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#rbd-panel .rbd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+#rbd-panel .rbd-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #8f98a0; }
+#rbd-panel .rbd-btn {
+  background: #2a475e; color: #c6d4df; border: 0; border-radius: 2px; cursor: pointer;
+  padding: 2px 8px; font-size: 14px;
+}
+#rbd-panel .rbd-btn:disabled { opacity: 0.4; cursor: default; }
+#rbd-panel .rbd-status { font-size: 15px; font-weight: bold; }
+#rbd-panel .rbd-warn { color: #f0a06a; }
+#rbd-panel .rbd-ok { color: #a4d007; }
+#rbd-panel .rbd-err { color: #ff7b7b; }
+#rbd-panel .rbd-eps { margin: 4px 0 6px 18px; padding: 0; }
+#rbd-panel .rbd-score b { color: #ffffff; }
+#rbd-panel .rbd-chart { width: 100%; height: auto; margin-top: 8px; display: block; }
+#rbd-panel .rbd-chart text { fill: #8f98a0; font-size: 11px; }
+#rbd-panel .rbd-pos { fill: #4c6b8a; background: #4c6b8a; }
+#rbd-panel .rbd-neg { fill: #e0743a; background: #e0743a; }
+#rbd-panel .rbd-flag { fill: rgba(240, 160, 106, 0.22); background: rgba(240, 160, 106, 0.45); }
+#rbd-panel .rbd-legend { font-size: 11px; color: #8f98a0; margin-top: 4px; }
+#rbd-panel .rbd-sw { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; vertical-align: -1px; }
+#rbd-panel .rbd-sw:first-child { margin-left: 0; }
+#rbd-panel .rbd-note { font-size: 11px; color: #8f98a0; margin-top: 6px; }
