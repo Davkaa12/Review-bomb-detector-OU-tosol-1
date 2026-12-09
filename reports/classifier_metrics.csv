@@ -1,0 +1,5 @@
+model,features,n_features,precision,recall,f1,n_pred,n_true,n_days
+LogReg,base,4,0.377,0.673,0.484,371,208,1430
+LogReg,full,22,0.349,0.784,0.483,467,208,1430
+RandomForest,base,4,0.764,0.591,0.667,161,208,1430
+RandomForest,full,22,0.779,0.51,0.616,136,208,1430

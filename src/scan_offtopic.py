@@ -91,6 +91,7 @@ def scan_game(appid: int, name: str) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--appids", type=int, nargs="*")
+    ap.add_argument("--reverse", action="store_true", help="урвуу дарааллаар (зэрэгцээ ажиллуулахад)")
     args = ap.parse_args()
 
     with GAMES_CSV.open(encoding="utf-8") as f:
@@ -105,7 +106,12 @@ def main() -> None:
         with summary_path.open(encoding="utf-8") as f:
             done = {int(r["appid"]) for r in csv.DictReader(f)}
 
+    if args.reverse:
+        games = games[::-1]
     for appid, name in games:
+        if summary_path.exists():  # зэрэгцээ процесс шалгасан бол алгасна
+            with summary_path.open(encoding="utf-8") as f:
+                done |= {int(r["appid"]) for r in csv.DictReader(f)}
         if appid in done and not args.appids:
             print(f"[{name}] өмнө нь шалгасан, алгасав")
             continue
