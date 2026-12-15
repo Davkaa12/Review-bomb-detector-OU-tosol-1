@@ -36,6 +36,20 @@ def outcome(truth: pd.Series, pred: pd.Series) -> pd.Series:
         ["Зөв илрүүлсэн", "Хуурамч дохио", "Алдсан довтолгоо"], "Хэвийн"), index=truth.index)
 
 
+def count_preds(fact: pd.DataFrame) -> pd.Series:
+    """rating_check.py-ийн тоон тест (Poisson + binomial)-ийг item бүрийн өдрийн цуваанд ажиллуулна."""
+    import rating_check as rc
+    out = pd.Series(0, index=fact.index)
+    for _, x in fact.groupby(["source", "item_id"]):
+        d = x.sort_values("date")
+        d = d.assign(n_neg=(d["n_reviews"] * d["neg_share"].fillna(0)).round())
+        t = rc.count_tests(d.copy())
+        flag = ((t["p_pois"] < rc.ALPHA_POIS) & (t["p_binom"] < rc.ALPHA_BINOM) & (t["n_neg"] >= rc.MIN_NEG)
+                & (t["n_reviews"] >= rc.DEFAULT_MIN_REVIEWS))
+        out.loc[d.index] = flag.astype(int).to_numpy()
+    return out
+
+
 def save(df: pd.DataFrame, name: str) -> None:
     df.to_csv(OUT / name, index=False, encoding="utf-8-sig", float_format="%.4f")
     print(f"{name:16s} {len(df):>7,} мөр")
@@ -71,11 +85,16 @@ def main() -> None:
     amz["item_id"] = amz["parent_asin"]
     amz["source"] = SRC_AMAZON
 
+    # Random Forest (base) — тоглоомоор бүлэглэсэн CV-ийн out-of-fold таамаг (зөвхөн Valve шошготой Steam)
+    rf = pd.read_parquet(PROC / "classifier_predictions.parquet")[["appid", "date", "pred_RandomForest_base"]]
+    steam = steam.merge(rf.rename(columns={"pred_RandomForest_base": "pred_rf"}), on=["appid", "date"], how="left")
+
     cols = ["item_id", "source", "date", "n_reviews", "neg_share", "playtime_med_h", "len_med", "new_reviewer_share",
-            "text_sim", "z_n_reviews", "z_neg_share", "is_bomb_day", "pred_z", "pred_if"]
+            "text_sim", "z_n_reviews", "z_neg_share", "is_bomb_day", "pred_z", "pred_if", "pred_rf"]
     fact = pd.concat([x.reindex(columns=cols) for x in (steam, man, amz)], ignore_index=True)
+    fact["pred_count"] = count_preds(fact)
     fact["date"] = pd.to_datetime(fact["date"]).dt.date
-    for c in ["pred_z", "pred_if", "is_bomb_day"]:
+    for c in ["pred_z", "pred_if", "pred_rf", "pred_count", "is_bomb_day"]:
         fact[c] = fact[c].fillna(0).astype(int)
     fact["n_reviews"] = fact["n_reviews"].fillna(0).astype(int)
     # графикт өнгөөр ялгахад: довтолгооны / хэвийн өдрийн тоог тусад нь
@@ -102,6 +121,24 @@ def main() -> None:
         m["method"] = np.where(m["method"].str.startswith("z-score"), "z-score", "Isolation Forest")
         m["source"], m["version"] = src, ver
         mets.append(m)
+    cm = pd.read_csv(REP / "classifier_metrics.csv")
+    cm["method"] = np.where(cm["model"] == "RandomForest", "Random Forest", "Logistic Regression") + " (" + cm["features"] + ")"
+    cm["source"], cm["version"] = SRC_STEAM, "v2"
+    mets.append(cm)
+    # тоон тест — fact_daily дээрх таамгаас (суурь цонх бүрдсэн өдрүүд)
+    for src in [SRC_STEAM, SRC_MANUAL]:
+        f = fact[(fact["source"] == src) & fact["z_n_reviews"].notna()]
+        tp = int(((f["pred_count"] == 1) & (f["is_bomb_day"] == 1)).sum())
+        npred, ntrue = int(f["pred_count"].sum()), int(f["is_bomb_day"].sum())
+        p, r = tp / max(npred, 1), tp / max(ntrue, 1)
+        mets.append(pd.DataFrame([{"source": src, "version": "v2", "method": "Тоон тест (Poisson + binomial)",
+                                   "precision": p, "recall": r, "f1": 2 * p * r / (p + r) if p + r else 0,
+                                   "n_pred": npred, "n_true": ntrue, "n_days": len(f)}]))
+    # Amazon: 200 бүтээгдэхүүний бүх хугацаан дээрх эцсээс эцэс хүртэлх үнэлгээ (eval_rating_check.py)
+    rca = pd.read_csv(REP / "rating_check_amazon.csv")
+    a = rca[rca["setting"] == "auto"].iloc[0]
+    mets.append(pd.DataFrame([{"source": SRC_AMAZON, "version": "v2", "method": "Тоон тест (Poisson + binomial)",
+                               "precision": a["precision"], "recall": a["recall"], "f1": a["f1"]}]))
     save(pd.concat(mets)[["source", "version", "method", "precision", "recall", "f1", "n_pred", "n_true", "n_days"]],
          "metrics.csv")
 
