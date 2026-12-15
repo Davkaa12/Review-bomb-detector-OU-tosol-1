@@ -16,6 +16,7 @@ from plotly.subplots import make_subplots
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+import rating_check as rc  # noqa: E402
 import steam_api  # noqa: E402
 from detector import GAP, WIN, Z_N, Z_NEG, detect, robust_z, windows  # noqa: E402
 
@@ -157,6 +158,129 @@ def tab_check() -> None:
     st.download_button("CSV татах", x.to_csv(index=False).encode("utf-8-sig"), f"review_bomb_{appid}.csv")
 
 
+# ---------------------------------------------------------------- Tab: өөрийн өгөгдөл
+SAMPLE = ROOT / "data" / "sample" / "amazon_beauty_sample.csv"
+
+
+@st.cache_data(show_spinner=False)
+def _read_upload(data: bytes, name: str) -> pd.DataFrame:
+    return rc.read_any(__import__("io").BytesIO(data), name)
+
+
+@st.cache_data(show_spinner=False)
+def _analyze(df: pd.DataFrame, cols: tuple, method: str, min_reviews: int) -> dict:
+    return rc.run(df, dict(cols), method=method, min_reviews=min_reviews)
+
+
+def tab_upload() -> None:
+    st.subheader("Өөрийн өгөгдлөөр бодит үнэлгээг гаргах")
+    st.caption("Ямар ч бүтээгдэхүүний (апп, тоглоом, бараа, ресторан...) үнэлгээний файлыг оруулна. Систем өгөгдлийг "
+               "цэвэрлэж, зохион байгуулалттай довтолгоо болсон өдрүүдийг илрүүлээд, тэдгээрийг хассан бодит үнэлгээг тооцно.")
+    c1, c2 = st.columns([3, 1])
+    up = c1.file_uploader("CSV, Excel эсвэл JSON файл", type=["csv", "tsv", "txt", "xlsx", "xls", "json", "jsonl"],
+                          help="Хамгийн багадаа огноо ба үнэлгээ (од, оноо эсвэл эерэг/сөрөг) гэсэн 2 багана хэрэгтэй. "
+                               "Сэтгэгдэл, хэрэглэгчийн ID байвал давхардлыг илүү сайн цэвэрлэнэ.")
+    use_sample = c2.toggle("Жишээ өгөгдөл", value=up is None,
+                           help="Amazon Reviews 2023-ын гоо сайхны бараа, симуляциар 8 хоногийн довтолгоо нэмсэн")
+    if up is not None and not use_sample:
+        try:
+            df = _read_upload(up.getvalue(), up.name)
+        except Exception as e:
+            st.error(f"Файл уншиж чадсангүй: {e}")
+            return
+        fname = up.name
+    elif use_sample:
+        df, fname = pd.read_csv(SAMPLE), SAMPLE.name
+    else:
+        return
+    if df.empty:
+        st.warning("Файл хоосон байна.")
+        return
+
+    st.markdown(f"**{fname}** — {len(df):,} мөр, {df.shape[1]} багана")
+    with st.expander("Түүхий өгөгдлийн эхний мөрүүд"):
+        st.dataframe(df.head(20), hide_index=True)
+
+    st.markdown("##### 1. Багана тааруулах")
+    guess = rc.guess_columns(df)
+    opts = [None] + list(df.columns)
+    lab = {"date": "Огноо *", "rating": "Үнэлгээ *", "text": "Сэтгэгдэл (заавал биш)", "user": "Хэрэглэгч (заавал биш)"}
+    cc = st.columns(4)
+    cols = {k: cc[i].selectbox(lab[k], opts, index=opts.index(guess[k]) if guess[k] in opts else 0,
+                               format_func=lambda v: "— сонгоогүй —" if v is None else str(v), key=f"col_{k}")
+            for i, k in enumerate(lab)}
+    if not cols["date"] or not cols["rating"]:
+        st.info("Огноо ба үнэлгээний баганыг сонгоно уу.")
+        return
+
+    with st.expander("Илрүүлэлтийн тохиргоо"):
+        a1, a2 = st.columns(2)
+        method = a1.selectbox("Арга", list(rc.METHODS), format_func=rc.METHODS.get)
+        min_rev = a2.number_input("Өдрийн хамгийн бага үнэлгээ", 0, 10_000, rc.DEFAULT_MIN_REVIEWS,
+                                  help="Үүнээс цөөн үнэлгээтэй өдрийг довтолгоо гэж тэмдэглэхгүй")
+
+    try:
+        out = _analyze(df, tuple(cols.items()), method, int(min_rev))
+    except Exception as e:
+        st.error(f"Боловсруулж чадсангүй: {e}")
+        return
+    rep, scale, reviews = out["report"], out["scale"], out["reviews"]
+
+    st.markdown("##### 2. Цэвэрлэгээ")
+    k1, k2 = st.columns([1, 2])
+    k1.dataframe(rep.table(), hide_index=True)
+    k2.markdown(f"- Үнэлгээний хэмжээс: **{rep.scale}** (сөрөг ≤ {rc.NEG_MAX:.0%}, эерэг ≥ {rc.POS_MIN:.0%} "
+                f"хэмжээсийн дотор)\n- Хугацаа: **{rep.first} – {rep.last}**")
+    for w in rep.warnings:
+        k2.warning(w)
+    if reviews.empty:
+        st.error("Цэвэрлэгээний дараа мөр үлдсэнгүй — баганын сонголтоо шалгана уу.")
+        return
+
+    x, ep = out["days"], out["episodes"]
+    used = x.attrs.get("method", method)
+    st.markdown("##### 3. Довтолгоо ба бодит үнэлгээ")
+    d0, d1 = x["date"].min().date(), x["date"].max().date()
+    period = st.date_input("Үнэлгээ тооцох хугацаа", value=(d0, d1), min_value=d0, max_value=d1,
+                           help="Бүх хугацаа эсвэл сүүлийн үе (жишээ нь довтолгооны орчмын сар)")
+    p0, p1 = (period if isinstance(period, (list, tuple)) and len(period) == 2 else (d0, d1))
+    t = rc.true_rating(reviews, x, start=p0, end=p1)
+
+    m1, m2, m3, m4 = st.columns(4)
+    if scale.kind == "stars":
+        raw, adj = scale.to_orig(t.raw_mean), scale.to_orig(t.adj_mean)
+        m1.metric("Харагдаж буй дундаж оноо", f"{raw:.2f}")
+        m2.metric("Бодит дундаж оноо", f"{adj:.2f}", f"{adj - raw:+.2f}")
+    m3.metric("Эерэг үнэлгээний хувь (бодит)", f"{t.adj_pos:.1%}", f"{(t.adj_pos - t.raw_pos) * 100:+.1f} нэгж",
+              help=f"Харагдаж буй: {t.raw_pos:.1%}")
+    m4.metric("Хассан үнэлгээ", f"{t.n_removed:,}", f"{t.n_flag_days} өдөр", delta_color="off")
+
+    if ep.empty:
+        st.success("Довтолгоо илрээгүй — харагдаж буй үнэлгээ бодит үнэлгээтэй ижил.")
+    else:
+        st.error(f"{len(ep)} сэжигтэй довтолгоо илэрлээ (арга: {rc.METHODS.get(used, used)}).")
+        st.dataframe(ep.rename(columns={"start": "Эхэлсэн", "end": "Дууссан", "days": "Хоног", "n_reviews": "Үнэлгээ",
+                                        "neg_share": "Сөрөг хувь", "base_neg_share": "Хэвийн үеийн сөрөг хувь"}),
+                     hide_index=True, column_config={c: st.column_config.NumberColumn(format="percent")
+                                                     for c in ["Сөрөг хувь", "Хэвийн үеийн сөрөг хувь"]})
+    xp = x[(x["date"] >= pd.Timestamp(p0)) & (x["date"] <= pd.Timestamp(p1))]
+    st.plotly_chart(timeseries_fig(xp, "flag"), width="stretch")
+    st.caption("Илрүүлэлт нь «сэжигтэй» гэсэн дохио: жинхэнэ олон нийтийн шүүмжлэл (чанарын асуудал г.м.) ч ижил "
+               "хэлбэртэй харагдаж болно. Шийдвэр гаргахаас өмнө тухайн өдрүүдийн сэтгэгдлийг шалгана уу.")
+
+    st.markdown("##### 4. Татах")
+    flagged = set(x.loc[x["flag"] == 1, "date"])
+    clean_out = reviews.assign(attack_day=reviews["date"].isin(flagged).astype(int))
+    b1, b2, b3 = st.columns(3)
+    b1.download_button("Цэвэр өгөгдөл (бүгд, тэмдэглэгээтэй)", clean_out.to_csv(index=False).encode("utf-8-sig"),
+                       "cleaned_reviews.csv")
+    b2.download_button("Довтолгоогүй өгөгдөл", clean_out[clean_out["attack_day"] == 0].to_csv(index=False)
+                       .encode("utf-8-sig"), "true_reviews.csv")
+    keep = ["date", "n_reviews", "n_neg", "neg_share", "mean_score", "z_n_reviews", "z_neg_share", "p_rf",
+            "p_pois", "p_binom", "flag"]
+    b3.download_button("Өдрийн шинжилгээ", x[keep].to_csv(index=False).encode("utf-8-sig"), "daily_analysis.csv")
+
+
 # ---------------------------------------------------------------- Tab 2
 @st.cache_data
 def load_dash() -> dict[str, pd.DataFrame]:
@@ -236,6 +360,11 @@ def tab_about() -> None:
 
 Хямдрал, шинэчлэлтээр үнэлгээ олширсон ч сөрөг хувь өсөөгүй бол довтолгоо гэж үзэхгүй.
 
+**Өөрийн өгөгдөл (дурын бүтээгдэхүүн).** Оруулсан файлыг цэвэрлэж (буруу огноо/оноо, давхар үнэлгээ), үнэлгээг
+0..1 хэмжээс рүү шилжүүлнэ (сөрөг ≤ 0.25, эерэг ≥ 0.75). Өдөрт олон үнэлгээтэй бол z-score + Random Forest, цөөн бол
+**тоон тест**: сөрөг үнэлгээний тоо Poisson-оор (p < 1e-4), сөрөг хувь Binomial-аар (p < 1e-3) суурьтайгаа харьцуулахад
+хэт их байх. Довтолгооны өдрүүдийг хасаад **бодит үнэлгээг** тооцно. Amazon симуляц дээр F1 = 0.70 (40 довтолгооноос 34).
+
 **Шалгалт.** Valve-ийн «off-topic review activity» тэмдэглэгээг (Steam өөрөө довтолгоо гэж тооцоогүй хугацаа) бодит
 шошго болгон харьцуулсан. Valve тэмдэглэгээг `filter_offtopic_activity` шүүлтүүртэй ба шүүлтүүргүй үнэлгээний тооны
 зөрүүгээр гаргана.
@@ -250,7 +379,9 @@ def tab_about() -> None:
 
 
 st.title("💣 Review Bomb Detector")
-t1, t2, t3 = st.tabs(["🔍 Тоглоом шалгах", "📊 Судалгааны үр дүн", "ℹ️ Арга зүй"])
+t0, t1, t2, t3 = st.tabs(["📂 Өөрийн өгөгдөл", "🔍 Steam тоглоом шалгах", "📊 Судалгааны үр дүн", "ℹ️ Арга зүй"])
+with t0:
+    tab_upload()
 with t1:
     tab_check()
 with t2:
