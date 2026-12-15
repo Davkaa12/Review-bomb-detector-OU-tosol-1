@@ -59,7 +59,9 @@ def main() -> None:
     proba = np.zeros(len(d))
     for tr, te in GroupKFold(n_splits=d["appid"].nunique()).split(X, y, g):
         proba[te] = make().fit(X.iloc[tr], y[tr]).predict_proba(X.iloc[te])[:, 1]
-    p = (proba >= THRESHOLD).astype(int)
+    # Самбарын дүрэм (detector.js, rating_check.py-тэй ижил): RF магадлал >= босго БА сөрөг хувь хэвийн түвшнээсээ дээш
+    # (z_neg_share > 0). Ингэснээр «довтолгоо» гэж тэмдэглэсэн өдрийн сөрөг хувь хэвийнээсээ доогуур байх зөрчил гарахгүй.
+    p = ((proba >= THRESHOLD) & (d["z_neg_share"].to_numpy() > 0)).astype(int)
     cv = {"precision": round(precision_score(y, p), 3), "recall": round(recall_score(y, p), 3),
           "f1": round(f1_score(y, p), 3), "n_days": len(d), "n_games": int(d["appid"].nunique())}
     print(f"Leave-one-game-out, RF base, {N_TREES} мод: {cv}")
@@ -71,7 +73,7 @@ def main() -> None:
         "impute": dict(zip(BASE, imp.statistics_.round(9).tolist())),
         "threshold": THRESHOLD,
         "win": WIN, "gap": GAP, "z_n": Z_N, "z_neg": Z_NEG,
-        "cv": cv,
+        "cv": cv, "guard": "z_neg_share > 0",
         "trees": [tree_to_dict(t) for t in rf.estimators_],
     }
     EXT.mkdir(exist_ok=True)

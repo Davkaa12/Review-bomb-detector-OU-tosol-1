@@ -4,27 +4,63 @@
 <meta charset="utf-8">
 <title>Review Bomb Detector</title>
 <style>
-  body { width: 300px; margin: 0; padding: 14px; background: #1b2838; color: #c6d4df; font: 13px/1.5 Arial, sans-serif; }
-  h1 { font-size: 15px; margin: 0 0 8px; color: #fff; }
-  label { display: block; margin: 10px 0 4px; color: #8f98a0; }
-  select, button { background: #2a475e; color: #c6d4df; border: 0; border-radius: 2px; padding: 5px 8px; font-size: 13px; }
-  button { cursor: pointer; margin-top: 12px; }
-  p { margin: 6px 0; }
-  .muted { color: #8f98a0; font-size: 12px; }
+  :root { --ink: #e5edf3; --ink2: #acb8c4; --ink3: #7d8a97; --line: rgba(255,255,255,.08); --accent: #66c0f4; }
+  * { box-sizing: border-box; }
+  body { width: 320px; margin: 0; padding: 16px; background: linear-gradient(180deg, #213448 0%, #16202d 100%);
+    color: var(--ink2); font: 13px/1.5 "Segoe UI", Arial, sans-serif; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(102,192,244,.16); color: var(--accent); }
+  h1 { font-size: 15px; margin: 0; color: var(--ink); font-weight: 600; }
+  .sub { font-size: 12px; color: var(--ink3); }
+  p { margin: 0 0 12px; }
+  .card { background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .lbl { font-size: 12px; color: var(--ink3); margin-bottom: 6px; }
+  .seg { display: flex; background: rgba(0,0,0,.25); border-radius: 6px; padding: 2px; }
+  .seg button { flex: 1; background: transparent; border: 0; color: var(--ink3); padding: 6px 0; border-radius: 4px; cursor: pointer; font: inherit; }
+  .seg button[aria-pressed="true"] { background: #2a475e; color: var(--ink); }
+  .seg button:hover { color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .stats b { display: block; font-size: 18px; color: var(--ink); font-weight: 600; }
+  .stats span { font-size: 11px; color: var(--ink3); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  button.ghost { background: rgba(0,0,0,.25); border: 1px solid var(--line); color: var(--ink2); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  button.ghost:hover { color: var(--ink); background: #2a475e; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .muted { font-size: 11.5px; color: var(--ink3); }
+  #msg { color: #5fb85a; }
 </style>
 </head>
 <body>
-<h1>Review Bomb Detector</h1>
-<p>Steam дэлгүүрийн тоглоомын хуудсыг нээхэд үнийн хэсгийн дээр шалгалтын самбар гарна.</p>
-<label for="period">Шинжлэх хугацаа</label>
-<select id="period">
-  <option value="30">Сүүлийн 30 хоног</option>
-  <option value="60">Сүүлийн 60 хоног</option>
-  <option value="90">Сүүлийн 90 хоног</option>
-</select>
-<div><button id="clear" type="button">Кэш цэвэрлэх</button> <span id="msg" class="muted"></span></div>
-<p class="muted" id="info"></p>
-<p class="muted">Өгөгдлийн ухааны төсөл (F.ITC351) — Б.Энх-Амгалан, Г.Давааням.</p>
+<div class="brand">
+  <div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+  <div><h1>Review Bomb Detector</h1><div class="sub">Steam-ийн үнэлгээний довтолгоог илрүүлэгч</div></div>
+</div>
+<p>Steam-ийн тоглоомын хуудсыг нээхэд худалдан авах хэсгийн дээр шалгалтын самбар гарна.</p>
+
+<div class="card">
+  <div class="lbl" id="period-lbl">Шинжлэх хугацаа</div>
+  <div class="seg" role="group" aria-labelledby="period-lbl">
+    <button type="button" data-p="30" aria-pressed="false">30 хоног</button>
+    <button type="button" data-p="60" aria-pressed="false">60 хоног</button>
+    <button type="button" data-p="90" aria-pressed="false">90 хоног</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="lbl">Загварын нарийвчлал · сургалтад ороогүй тоглоом дээр</div>
+  <div class="stats">
+    <div><b id="p">—</b><span>Precision</span></div>
+    <div><b id="r">—</b><span>Recall</span></div>
+    <div><b id="f">—</b><span>F1</span></div>
+  </div>
+  <div class="muted" id="info" style="margin-top:8px"></div>
+</div>
+
+<div class="row" style="margin-bottom:10px">
+  <button id="clear" type="button" class="ghost">Кэш цэвэрлэх</button>
+  <span id="msg" class="muted" aria-live="polite"></span>
+</div>
+<div class="muted">Өгөгдлийн ухааны төсөл (F.ITC351) · Б.Энх-Амгалан, Г.Давааням</div>
 <script src="popup.js"></script>
 </body>
 </html>
