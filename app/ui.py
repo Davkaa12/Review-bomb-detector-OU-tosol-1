@@ -18,7 +18,7 @@ from plotly.subplots import make_subplots
 
 # ------------------------------------------------------------------ токенууд
 PAGE, SURFACE = "#f6f7f9", "#ffffff"
-INK, INK_2, INK_3 = "#191919", "#5f6670", "#8a919b"
+INK, INK_2, INK_3 = "#191919", "#5f6670", "#6b727c"
 GRID, AXIS, BORDER = "#eceef1", "#c9ced6", "rgba(11,11,11,0.09)"
 ACCENT, ACCENT_SOFT = "#257de0", "rgba(37,125,224,0.10)"
 ATTACK, ATTACK_SOFT = "#dc3c3d", "rgba(220,60,61,0.08)"
@@ -176,6 +176,22 @@ def hero(title: str, sub: str) -> None:
     st.markdown(f'<div class="rb-hero"><h1>{esc(title)}</h1><p>{esc(sub)}</p></div>', unsafe_allow_html=True)
 
 
+def checklist(items: list[tuple[str, str, bool]]) -> None:
+    """(нэр, тайлбар, заавал) — ✓ тэмдэгтэй богино жагсаалт."""
+    st.markdown("".join(
+        f'<div style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:{INK_2};margin-bottom:6px">'
+        f'{icon("check" if req else "info", 16, GOOD_TEXT if req else INK_3)}'
+        f'<span><b style="color:{INK};font-weight:600">{esc(n)}</b> · {esc(d)}</span></div>' for n, d, req in items),
+        unsafe_allow_html=True)
+
+
+def source_note(name: str, rows: int, sample: bool) -> None:
+    tag = f'<span class="rb-chip" style="margin:0 0 0 8px">Жишээ</span>' if sample else ""
+    st.markdown(f'<div style="margin:14px 0 0;font-size:13px;color:{INK_2}">Одоо харуулж буй өгөгдөл: '
+                f'<b style="color:{INK}">{esc(name)}</b> · {rows:,} мөр{tag}'
+                f'{" · өөрийн файлаа оруулахад солигдоно" if sample else ""}</div>', unsafe_allow_html=True)
+
+
 def section(title: str, sub: str = "", step: int | None = None) -> None:
     badge = f'<span class="rb-step">{step}</span>' if step is not None else ""
     st.markdown(f'<div class="rb-h">{badge}<h3>{esc(title)}</h3></div>'
@@ -319,15 +335,6 @@ def fig_timeline(x: pd.DataFrame, flag_col: str = "flag", truth_col: str | None 
     fig.update_yaxes(title=dict(text="Өдрийн үнэлгээ", font=dict(size=12, color=INK_2)), row=1, col=1)
     fig.update_yaxes(title=dict(text=neg_name, font=dict(size=12, color=INK_2)), ticksuffix="%",
                      range=[0, 102], row=2, col=1)
-    span = (x["date"].max() - x["date"].min()).days if len(x) else 0
-    if span > 120:
-        fig.update_xaxes(rangeselector=dict(
-            buttons=[dict(count=1, label="1 сар", step="month", stepmode="backward"),
-                     dict(count=3, label="3 сар", step="month", stepmode="backward"),
-                     dict(count=1, label="1 жил", step="year", stepmode="backward"),
-                     dict(step="all", label="Бүгд")],
-            x=1, xanchor="right", y=1.02, yanchor="bottom", bgcolor=PAGE, activecolor=GRID,
-            bordercolor=BORDER, borderwidth=1, font=dict(size=11, color=INK_2)), row=1, col=1)
     return fig
 
 

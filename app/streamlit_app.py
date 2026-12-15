@@ -79,8 +79,7 @@ def analyze_upload(df: pd.DataFrame, cols: tuple, method: str, min_reviews: int)
 
 def tab_upload() -> None:
     ui.hero("Бүтээгдэхүүний бодит үнэлгээг гаргах",
-            "Ямар ч бүтээгдэхүүний (апп, тоглоом, бараа, үйлчилгээ) үнэлгээний файлыг оруулна уу. Систем өгөгдлийг "
-            "цэвэрлэж, зохион байгуулалттай довтолгоо болсон өдрүүдийг илрүүлээд, тэдгээрийг хассан бодит үнэлгээг тооцно.")
+            "Үнэлгээний файлаа оруулахад довтолгоо болсон өдрүүдийг илрүүлж, тэдгээрийг хассан бодит оноог тооцно.")
 
     with st.container(key="card_upload"):
         c1, c2 = st.columns([3, 2], gap="large")
@@ -88,35 +87,29 @@ def tab_upload() -> None:
             up = st.file_uploader("Үнэлгээний файл", type=["csv", "tsv", "txt", "xlsx", "xls", "json", "jsonl"],
                                   label_visibility="collapsed")
         with c2:
-            st.markdown("**Шаардлага**")
-            st.markdown(
-                "<div style='color:#5f6670;font-size:13.5px;line-height:1.55'>Огноо ба үнэлгээ гэсэн 2 багана заавал. "
-                "Үнэлгээ нь од (1–5), оноо (1–10, 0–100) эсвэл эерэг/сөрөг байж болно. Сэтгэгдэл, хэрэглэгчийн ID "
-                "байвал давхардлыг илүү сайн цэвэрлэнэ.</div>", unsafe_allow_html=True)
+            ui.checklist([("Огноо", "заавал", True), ("Үнэлгээ", "заавал — од, оноо, эерэг/сөрөг", True),
+                          ("Сэтгэгдэл, хэрэглэгч", "давхардлыг илүү сайн цэвэрлэнэ", False)])
             ui.chips([("CSV", ui.AXIS), ("Excel", ui.AXIS), ("JSON", ui.AXIS)])
-            use_sample = st.toggle("Жишээ өгөгдлөөр үзэх", value=up is None,
-                                   help="Amazon Reviews 2023 — гоо сайхны бараа, симуляциар 8 хоногийн довтолгоо нэмсэн")
 
-    if up is not None and not use_sample:
+    if up is not None:
         try:
             df, fname = read_upload(up.getvalue(), up.name), up.name
         except Exception as e:
             ui.banner("bad", "Файл уншиж чадсангүй", str(e))
             return
-    elif use_sample:
-        df, fname = read_sample(), "Жишээ: Amazon гоо сайхны бараа (симуляцтай довтолгоо)"
     else:
-        return
+        df, fname = read_sample(), "Жишээ · Amazon гоо сайхны бараа"
     if df.empty:
         ui.banner("bad", "Файл хоосон байна")
         return
 
     # ---- 1. багана
-    ui.section("Багана тааруулах", f"{fname} · {len(df):,} мөр, {df.shape[1]} багана. Систем автоматаар таньсан — "
-               "шаардлагатай бол засна уу.", step=1)
+    ui.source_note(fname, len(df), sample=up is None)
     guess = rc.guess_columns(df)
+    n_auto = sum(v is not None for v in guess.values())
+    ui.section("Багана тааруулах", f"{n_auto} баганыг автоматаар таньсан. Буруу бол засна уу.", step=1)
     opts = [None] + list(df.columns)
-    lab = {"date": "Огноо", "rating": "Үнэлгээ", "text": "Сэтгэгдэл · заавал биш", "user": "Хэрэглэгч · заавал биш"}
+    lab = {"date": "Огноо", "rating": "Үнэлгээ", "text": "Сэтгэгдэл (заавал биш)", "user": "Хэрэглэгч (заавал биш)"}
     with st.container(key="card_cols"):
         cc = st.columns(4)
         cols = {k: cc[i].selectbox(lab[k], opts, index=opts.index(guess[k]) if guess[k] in opts else 0,
@@ -127,8 +120,7 @@ def tab_upload() -> None:
             st.dataframe(df.head(50), hide_index=True, height=260)
         with e2.expander("Илрүүлэлтийн тохиргоо"):
             method = st.selectbox("Арга", list(rc.METHODS), format_func=rc.METHODS.get)
-            min_rev = st.number_input("Өдрийн хамгийн бага үнэлгээ", 0, 10_000, rc.DEFAULT_MIN_REVIEWS,
-                                      help="Үүнээс цөөн үнэлгээтэй өдрийг довтолгоо гэж тэмдэглэхгүй")
+            min_rev = st.number_input("Өдрийн хамгийн бага үнэлгээ", 0, 10_000, rc.DEFAULT_MIN_REVIEWS)
     if not cols["date"] or not cols["rating"]:
         ui.banner("info", "Огноо ба үнэлгээний баганыг сонгоно уу")
         return
@@ -146,18 +138,18 @@ def tab_upload() -> None:
     flagged = set(x.loc[x["flag"] == 1, "date"])
 
     # ---- 2. үр дүн
-    ui.section("Бодит үнэлгээ", "Довтолгооны өдрүүдийн үнэлгээг хассаны дараах оноо. Хугацааны шүүлтүүр доорх бүх "
-               "тоо, графикт үйлчилнэ.", step=2)
+    ui.section("Бодит үнэлгээ", step=2)
     p0, p1 = period_filter(x, ep, "up")
     t = rc.true_rating(reviews, x, start=p0, end=p1)
     ep_in = ep[(pd.to_datetime(ep["end"]) >= pd.Timestamp(p0)) & (pd.to_datetime(ep["start"]) <= pd.Timestamp(p1))] \
         if not ep.empty else ep
     if ep_in.empty:
-        ui.banner("good", "Довтолгоо илрээгүй", "Энэ хугацаанд харагдаж буй үнэлгээ бодит үнэлгээтэй ижил байна.")
+        ui.banner("good", "Довтолгоо илрээгүй")
     else:
-        ui.banner("bad", f"{len(ep_in)} сэжигтэй довтолгоо илэрлээ",
-                  f"{t.n_removed:,} үнэлгээ ({t.n_flag_days} өдөр) бодит үнэлгээнээс хасагдсан. "
-                  f"Арга: {rc.METHODS.get(used, used)}.")
+        e0 = ep_in.iloc[0]
+        when = f"{e0['start']:%Y.%m.%d}" + (f" – {e0['end']:%m.%d}" if e0["days"] > 1 else "") if len(ep_in) == 1 else ""
+        ui.banner("bad", f"{len(ep_in)} сэжигтэй довтолгоо илэрлээ" + (f" · {when}" if when else ""),
+                  f"{t.n_removed:,} үнэлгээ ({t.n_flag_days} өдөр) хасагдсан · {rc.METHODS.get(used, used)}")
 
     if pd.isna(t.raw_mean):
         ui.banner("info", "Сонгосон хугацаанд үнэлгээ алга")
@@ -182,53 +174,50 @@ def tab_upload() -> None:
     xp = x[(x["date"] >= pd.Timestamp(p0)) & (x["date"] <= pd.Timestamp(p1))]
     with st.container(key="card_timeline"):
         st.markdown("**Өдөр тутмын үнэлгээ ба сөрөг хувь**")
-        st.caption("Улаан багана — довтолгоо гэж илэрсэн өдөр, саарал шугам — тухайн өдрийн хэвийн (суурь) сөрөг хувь.")
         plot(ui.fig_timeline(xp, "flag", baseline_col="base_neg_share"))
     rp = reviews[(reviews["date"] >= pd.Timestamp(p0)) & (reviews["date"] <= pd.Timestamp(p1))]
     g1, g2 = st.columns([3, 2], gap="medium")
     with g1, st.container(key="card_trend"):
-        st.markdown("**Үнэлгээний явц — харагдаж буй ба бодит**")
-        st.caption("30 хоногийн хөдөлгөөнт дундаж. Довтолгооны үед хоёр шугам салж, бодит үнэлгээ тогтвортой үлдэнэ.")
+        st.markdown("**Үнэлгээний явц** · 30 хоногийн дундаж")
         plot(ui.fig_trend(rp, flagged, scale))
     with g2, st.container(key="card_dist"):
         st.markdown("**Онооны тархалт**")
-        st.caption("Довтолгоог хассаны дараа сөрөг онооны хувь хэрхэн өөрчлөгдсөн.")
         plot(ui.fig_distribution(rp, flagged, scale))
 
     if not ep_in.empty:
         with st.container(key="card_eps"):
             st.markdown("**Илэрсэн довтолгоонууд**")
             ui.episode_list(ep_in)
-    st.caption("Илрүүлэлт нь «сэжигтэй» гэсэн дохио: жинхэнэ олон нийтийн шүүмжлэл (чанарын асуудал г.м.) ч ижил хэлбэртэй "
-               "харагдаж болно. Шийдвэр гаргахаас өмнө тухайн өдрүүдийн сэтгэгдлийг шалгана уу.")
+    st.caption("Илрүүлэлт нь «сэжигтэй» гэсэн дохио — шийдвэр гаргахаас өмнө тухайн өдрүүдийн сэтгэгдлийг шалгана уу.")
 
-    # ---- 3. өгөгдлийн чанар
-    ui.section("Өгөгдлийн цэвэрлэгээ", f"Хэмжээс: {rep.scale} · Хугацаа: {rep.first} – {rep.last}", step=3)
+    # ---- 3. өгөгдлийн чанар (нэг мөр, дэлгэрэнгүйг хураасан)
     dropped = sum(rep.dropped.values())
-    ui.tiles([
+    with st.expander(f"3 · Өгөгдлийн цэвэрлэгээ — {rep.n_in:,} мөр оруулсан · {dropped:,} хассан · {rep.scale} · "
+                     f"{rep.first} – {rep.last}"):
+      ui.tiles([
         {"label": "Оруулсан мөр", "value": f"{rep.n_in:,}"},
         {"label": "Хассан мөр", "value": f"{dropped:,}", "note": f"{dropped / max(rep.n_in, 1):.1%}"},
         {"label": "Цэвэр мөр", "value": f"{rep.n_out:,}"},
-        {"label": "Шинжилсэн өдөр", "value": f"{int(x['z_n_reviews'].notna().sum()):,}",
-         "note": f"эхний {rc.MIN_HISTORY_DAYS} хоног суурьт"},
-    ])
-    if rep.dropped:
+        {"label": "Шинжилсэн өдөр", "value": f"{int(x['z_n_reviews'].notna().sum()):,}"},
+      ])
+      if rep.dropped:
         ui.chips([(f"{k}: {v:,}", ui.RAW) for k, v in rep.dropped.items()])
-    for w in rep.warnings:
+      for w in rep.warnings:
         ui.banner("info", w)
 
     # ---- 4. татах
-    ui.section("Татаж авах", "Цэвэрлэсэн өгөгдлийг өөр шинжилгээнд шууд ашиглаж болно.", step=4)
+    ui.section("Татаж авах", step=4)
     clean_out = reviews.assign(attack_day=reviews["date"].isin(flagged).astype(int))
     keep = ["date", "n_reviews", "n_neg", "neg_share", "mean_score", "z_n_reviews", "z_neg_share", "p_rf",
             "p_pois", "p_binom", "flag"]
     b1, b2, b3 = st.columns(3)
-    b1.download_button("Цэвэр өгөгдөл · тэмдэглэгээтэй", clean_out.to_csv(index=False).encode("utf-8-sig"),
-                       "cleaned_reviews.csv", width="stretch")
+    b1.download_button("Цэвэр өгөгдөл", clean_out.to_csv(index=False).encode("utf-8-sig"),
+                       "cleaned_reviews.csv", width="stretch", help="Бүх цэвэр мөр + attack_day (1 = довтолгоо)")
     b2.download_button("Довтолгоогүй өгөгдөл", clean_out[clean_out["attack_day"] == 0].to_csv(index=False)
-                       .encode("utf-8-sig"), "true_reviews.csv", width="stretch")
+                       .encode("utf-8-sig"), "true_reviews.csv", width="stretch",
+                       help="Довтолгооны өдрийг хассан мөрүүд")
     b3.download_button("Өдрийн шинжилгээ", x[keep].to_csv(index=False).encode("utf-8-sig"), "daily_analysis.csv",
-                       width="stretch")
+                       width="stretch", help="Өдөр бүрийн тоо, сөрөг хувь, z, магадлал")
 
 
 # ================================================================== Tab 2: Steam
@@ -266,8 +255,7 @@ def daily_counts(appid: int, start: date, end: date, with_valve: bool) -> pd.Dat
 
 
 def tab_steam() -> None:
-    ui.hero("Steam тоглоом шалгах", "Тоглоомын нэр эсвэл App ID оруулж, сонгосон хугацаанд review bomb болсон эсэхийг "
-            "Steam-ийн албан ёсны API-аас шууд шалгана.")
+    ui.hero("Steam тоглоом шалгах", "Нэр эсвэл App ID оруулаад review bomb болсон эсэхийг шалгана.")
     with st.container(key="card_steam"):
         c1, c2 = st.columns([3, 2])
         term = c1.text_input("Тоглоом", value="Borderlands 2", placeholder="Нэр эсвэл App ID")
@@ -280,7 +268,7 @@ def tab_steam() -> None:
                 res = search_games(term.strip())
             except requests.RequestException:
                 res = []
-                c2.error("Steam-ийн хайлт ажилласангүй — App ID-гаар оролдоно уу.")
+                c2.caption("Хайлт ажилласангүй — App ID-гаар оролдоно уу.")
             if res:
                 pick = c2.selectbox("Олдсон тоглоом", res, format_func=lambda g: f"{g['name']} · {g['appid']}")
                 appid, name = pick["appid"], pick["name"]
@@ -290,22 +278,19 @@ def tab_steam() -> None:
         end = c3.date_input("Дуусах өдөр", value=date(2019, 5, 15) if term == "Borderlands 2" else date.today(),
                             max_value=date.today())
         span = c4.select_slider("Хугацаа", [30, 60, 90, 120, 180], value=90, format_func=lambda v: f"{v} хоног")
-        method = c5.selectbox("Арга", ["zrf", "z", "rf", "count"], format_func=rc.METHODS.get)
+        method = c5.selectbox("Арга", ["zrf", "z", "rf", "count"], format_func=lambda k: rc.METHODS.get(k, k).split(" (")[0])
         with st.expander("Нарийвчилсан тохиргоо"):
             a1, a2, a3 = st.columns(3)
-            min_rev = a1.number_input("Өдрийн хамгийн бага үнэлгээ", 0, 10_000, 20,
-                                      help="Цөөн үнэлгээтэй өдөрт хуурамч дохио гарахаас сэргийлнэ")
+            min_rev = a1.number_input("Өдрийн хамгийн бага үнэлгээ", 0, 10_000, 20)
             z_n = a2.slider("z (үнэлгээний тоо) босго", 1.0, 6.0, Z_N, 0.5)
             z_neg = a3.slider("z (сөрөг хувь) босго", 1.0, 6.0, Z_NEG, 0.5)
-            with_valve = st.checkbox("Valve-ийн тэмдэглэгээтэй харьцуулах", value=True,
-                                     help="Хүсэлтийн тоо 2 дахин өснө (удаан)")
+            with_valve = st.checkbox("Valve-тай харьцуулах", value=False, help="Хүлээх хугацаа 2 дахин урт")
         start = end - timedelta(days=span - 1)
         fetch_start = start - timedelta(days=WIN + GAP)
         n_req = ((end - fetch_start).days + 1) * (2 if with_valve else 1)
         b1, b2 = st.columns([1, 3], vertical_alignment="center")
         go_btn = b1.button("Шалгах", type="primary", disabled=appid is None, width="stretch")
-        b2.caption(f"Суурь тооцоход {WIN + GAP} хоногийн өмнөх өгөгдөл нэмж татна · ~{n_req} хүсэлт · "
-                   f"~{max(1, round(n_req * 0.6 / 60))}–{max(1, round(n_req / 60))} минут")
+        b2.caption(f"~{max(1, round(n_req * 0.6 / 60))}–{max(1, round(n_req / 60))} минут")
 
     if go_btn:
         try:
@@ -329,9 +314,11 @@ def tab_steam() -> None:
 
     ui.section(f"{name}", f"{start} – {end} · App ID {appid}")
     if ep.empty:
-        ui.banner("good", "Review bomb илрээгүй", "Өдрийн үнэлгээний тоо ба сөрөг хувь хэвийн хэлбэлзлийн дотор байна.")
+        ui.banner("good", "Review bomb илрээгүй")
     else:
-        ui.banner("bad", f"{len(ep)} сэжигтэй довтолгоо илэрлээ", f"Нийт {int(x['flag'].sum())} өдөр тэмдэглэгдсэн.")
+        e0 = ep.iloc[0]
+        when = f" · {e0['start']:%Y.%m.%d}" + (f" – {e0['end']:%m.%d}" if e0["days"] > 1 else "") if len(ep) == 1 else ""
+        ui.banner("bad", f"{len(ep)} сэжигтэй довтолгоо илэрлээ{when}", f"{int(x['flag'].sum())} өдөр тэмдэглэгдсэн")
     n_tot = int(x["n_reviews"].sum())
     neg_all = x["n_neg"].sum() / max(n_tot, 1)
     clean = x[x["flag"] == 0]
@@ -348,8 +335,6 @@ def tab_steam() -> None:
     ui.tiles(items)
     with st.container(key="card_steam_tl"):
         st.markdown("**Өдөр тутмын үнэлгээ ба сөрөг хувь**")
-        st.caption("Улаан — илэрсэн довтолгоо" + (", цэнхэр дэвсгэр — Valve-ийн off-topic гэж тэмдэглэсэн өдөр."
-                                                   if with_valve else "."))
         plot(ui.fig_timeline(x, "flag", "valve" if with_valve else None, baseline_col="base_neg_share"))
     if not ep.empty:
         with st.container(key="card_steam_eps"):
@@ -381,8 +366,7 @@ METHOD_COLS = {"Random Forest": "pred_rf", "Тоон тест": "pred_count", "z
 
 
 def tab_research() -> None:
-    ui.hero("Судалгааны үр дүн", "Steam-ийн Valve-ийн тэмдэглэгээ (бодит шошго) ба Amazon-ы симуляц дээр аргуудыг "
-            "харьцуулсан үнэлгээ. Загварууд тухайн тоглоомыг сургалтад хараагүй (leave-one-game-out).")
+    ui.hero("Судалгааны үр дүн", "Valve-ийн шошго ба Amazon симуляц дээр аргуудыг харьцуулсан дүн.")
     if not (DASH / "fact_daily.csv").exists():
         ui.banner("info", "dashboard/*.csv алга", "python src/export_dashboard.py ажиллуулна уу.")
         return
@@ -400,7 +384,7 @@ def tab_research() -> None:
          "note": "200 бүтээгдэхүүн"},
     ])
 
-    ui.section("Аргуудын харьцуулалт", "Өдрийн түвшний precision, recall, F1 (суурь цонх бүрдсэн өдрүүд).")
+    ui.section("Аргуудын харьцуулалт")
     srcs = list(m["source"].unique())
     src = st.segmented_control("Өгөгдөл", srcs, default=srcs[0], key="met_src") or srcs[0]
     mv = m[(m["source"] == src) & (m["version"] == "v2")].sort_values("f1", ascending=False)
@@ -414,7 +398,7 @@ def tab_research() -> None:
                                         "f1": st.column_config.NumberColumn("F1", format="%.3f"),
                                         "n_pred": "Таамагласан өдөр", "n_true": "Бодит өдөр", "n_days": "Нийт өдөр"})
 
-    ui.section("Тоглоом / бүтээгдэхүүн бүрээр", "Бодит шошго (цэнхэр дэвсгэр) ба загварын илрүүлсэн өдрүүд (улаан).")
+    ui.section("Тоглоом / бүтээгдэхүүн бүрээр")
     items = D["dim_item"]
     f = D["fact_daily"]
     c1, c2, c3 = st.columns([1.2, 2, 2])
@@ -438,13 +422,12 @@ def tab_research() -> None:
     ui.tiles([
         {"label": "Precision", "value": f"{p:.2f}"}, {"label": "Recall", "value": f"{r:.2f}"},
         {"label": "F1", "value": f"{2 * p * r / (p + r) if p + r else 0:.2f}"},
-        {"label": "Зөв илрүүлсэн / алдсан / хуурамч", "value": f"{tp} / {fn} / {fp}", "note": "өдөр"},
+        {"label": "Өдрийн дүн", "value": f"{tp} зөв", "note": f"{fn} алдсан · {fp} хуурамч"},
     ])
     with st.container(key="card_item"):
         plot(ui.fig_timeline(x, col, "is_bomb_day", flag_name=f"Илрүүлсэн ({meth})"))
 
-    ui.section("H1: довтолгооны өдрүүд хэвийн үеэс ялгаатай юу?",
-               "Mann–Whitney U тест — довтолгооны өдрүүд ба өмнөх 30 хоног (үнэлгээний тоо, сөрөг хувь).")
+    ui.section("H1: довтолгоо хэвийн үеэс ялгаатай юу?", "Mann–Whitney U · өмнөх 30 хоногтой харьцуулсан")
     h = D["h1_tests"].merge(items[["item_id", "name"]].astype(str), on="item_id", how="left")
     hs = st.segmented_control("Өгөгдөл ", list(h["source"].unique()), default=h["source"].iloc[0], key="h1_src") \
         or h["source"].iloc[0]
@@ -452,7 +435,7 @@ def tab_research() -> None:
     hh["p_value"] = [("< 0.001" if v < 1e-3 else f"{v:.3f}") for v in hh["p_value"]]
     sig = int(hh["significant"].str.startswith("Тийм").sum())
     ui.tiles([{"label": "p < 0.05 тест", "value": f"{sig} / {len(hh)}", "hero": True,
-               "note": f"{sig / max(len(hh), 1):.0%} нь статистикийн хувьд ялгаатай"}])
+               "note": f"{sig / max(len(hh), 1):.0%} ялгаатай"}])
     st.dataframe(hh[["name", "episode_start", "feature", "bomb_median", "prev30_median", "p_value", "significant"]],
                  hide_index=True, width="stretch", column_config={
                      "name": "Нэр", "episode_start": "Эхэлсэн", "feature": "Онцлог",
@@ -463,44 +446,32 @@ def tab_research() -> None:
 
 # ================================================================== Tab 4: арга зүй
 def tab_about() -> None:
-    ui.hero("Арга зүй", "Систем өдрийн үнэлгээний тоо ба сөрөг хувийг тухайн бүтээгдэхүүний өөрийн хэвийн түвшинтэй "
-            "харьцуулж, зохион байгуулалттай довтолгоог статистик ба машин сургалтын аргаар илрүүлнэ.")
+    ui.hero("Арга зүй", "Өдрийн үнэлгээний тоо, сөрөг хувийг бүтээгдэхүүний өөрийн хэвийн түвшинтэй харьцуулна.")
     ui.flow([
-        ("01 · Өгөгдөл", "Импорт ба цэвэрлэгээ", "CSV/Excel/JSON эсвэл Steam API. Буруу огноо, давхар үнэлгээг хасаж, "
-         "онооны хэмжээсийг 0..1 болгоно."),
-        ("02 · Суурь", "Хэвийн түвшин", f"Өдөр бүрд {GAP} хоногийг алгасаад өмнөх {WIN} хоногийн медиан ба MAD — "
-         "довтолгоо суурийг өөрөө бохирдуулахгүй."),
-        ("03 · Илрүүлэлт", "Статистик + ML", "Олон үнэлгээтэй бол z-score + Random Forest, цөөн бол Poisson ба "
-         "binomial тест. Дараалсан өдрүүдийг эпизод болгоно."),
-        ("04 · Үр дүн", "Бодит үнэлгээ", "Довтолгооны өдрүүдийн үнэлгээг хасаж, дундаж оноо ба эерэг хувийг дахин "
-         "тооцно. Цэвэр өгөгдлийг татаж авна."),
+        ("01 · Өгөгдөл", "Цэвэрлэгээ", "CSV/Excel/JSON эсвэл Steam API; оноог 0..1 болгоно."),
+        ("02 · Суурь", "Хэвийн түвшин", f"Өмнөх {WIN} хоногийн медиан ба MAD ({GAP} хоног алгасна)."),
+        ("03 · Илрүүлэлт", "Статистик + ML", "z-score, Random Forest, Poisson/Binomial тест."),
+        ("04 · Үр дүн", "Бодит үнэлгээ", "Довтолгооны өдрийг хасаж оноог дахин тооцно."),
     ])
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        st.markdown(f"""
-#### Review bomb гэж юу вэ
-Богино хугацаанд зохион байгуулалттайгаар олон сөрөг үнэлгээ оруулж, оноог зориудаар унагах үзэгдэл. Шалтгаан нь
-ихэвчлэн бүтээгдэхүүний чанартай холбоогүй (үнэ, компанийн шийдвэр, улс төр).
-
-#### Илрүүлэх дүрэм
-- **z-score:** `z_n = (log(1+n) − медиан) / MAD`, `z_neg` — сөрөг хувийн хазайлт. `z_n > {Z_N}` ба `z_neg > {Z_NEG}`.
-- **Random Forest:** 4 онцлог (log тоо, сөрөг хувь, хоёр z), Valve-ийн шошгоор сурсан, 100 мод.
-- **Тоон тест:** сөрөг үнэлгээний тоо Poisson-оор (p < 10⁻⁴), сөрөг хувь Binomial-аар (p < 10⁻³) суурьтайгаа
-  харьцуулахад хэт их.
-- **Автомат сонголт:** өдрийн медиан ≥ 20 үнэлгээ бол z-score + RF, бусад үед тоон тест.
-""")
-    with c2:
-        st.markdown("""
-#### Шалгалт
-- **Steam:** Valve-ийн «off-topic review activity» тэмдэглэгээ — `filter_offtopic_activity` шүүлтүүртэй ба
-  шүүлтүүргүй тооны зөрүү. 7 тоглоом, 11 эпизод, 1430 өдөр.
-- **Amazon:** 200 бүтээгдэхүүнд 40 довтолгоог симуляциар нэмсэн; файл оруулахаас эхлээд эцэс хүртэл шалгасан.
-
-#### Хязгаарлалт
-Илрүүлэлт нь «сэжигтэй» гэсэн дохио. Жинхэнэ олон нийтийн шүүмжлэл ч ижил хэлбэртэй харагдаж болно. Цөөн
-үнэлгээтэй бүтээгдэхүүнд зөвхөн том довтолгоо илэрнэ. Удаан үргэлжилсэн довтолгоо суурийг өөрөө өсгөвөл z-score
-алддаг — RF ба тоон тест үүнийг хэсэгчлэн нөхнө.
-""")
+    ui.section("Илрүүлэх дүрэм")
+    r1, r2, r3 = st.columns(3)
+    with r1, st.container(key="card_rule_z"):
+        st.markdown("**z-score**")
+        st.caption(f"z_n > {Z_N} ба z_neg > {Z_NEG}")
+        st.code("z_n = (log(1+n) − медиан) / MAD", language=None)
+    with r2, st.container(key="card_rule_rf"):
+        st.markdown("**Random Forest**")
+        st.caption("4 онцлог · 100 мод · Valve шошгоор сурсан")
+    with r3, st.container(key="card_rule_cnt"):
+        st.markdown("**Тоон тест**")
+        st.caption("Сөрөг тоо — Poisson (p < 10⁻⁴), сөрөг хувь — Binomial (p < 10⁻³)")
+    st.caption("Автомат сонголт: өдрийн медиан ≥ 20 үнэлгээ бол z-score + RF, бусад үед тоон тест.")
+    ui.section("Шалгалт")
+    ui.tiles([{"label": "Steam тоглоом", "value": "7", "note": "Valve шошготой"},
+              {"label": "Steam эпизод", "value": "11", "note": "1430 өдөр"},
+              {"label": "Amazon бүтээгдэхүүн", "value": "200", "note": "40 симуляц довтолгоо"}])
+    st.caption("Илрүүлэлт нь «сэжигтэй» гэсэн дохио: жинхэнэ шүүмжлэл ч ижил харагдаж болно. Цөөн үнэлгээтэй "
+               "бүтээгдэхүүнд зөвхөн том довтолгоо илэрнэ.")
 
 
 # ================================================================== layout

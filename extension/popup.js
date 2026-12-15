@@ -18,5 +18,15 @@ chrome.runtime.sendMessage({ type: "modelInfo" }).then((m) => {
   document.getElementById("r").textContent = m.cv.recall.toFixed(2);
   document.getElementById("f").textContent = m.cv.f1.toFixed(2);
   document.getElementById("info").textContent =
-    `Random Forest, ${m.nTrees} мод · Valve-ийн тэмдэглэгээтэй ${m.cv.n_games} тоглоом, ${m.cv.n_days} өдөр.`;
+    `${m.cv.n_games} тоглоом · ${m.cv.n_days} өдөр`;
 });
+
+const auto = document.getElementById("auto");
+chrome.storage.sync.get({ auto: true }).then((v) => (auto.checked = v.auto));
+auto.addEventListener("change", () => chrome.storage.sync.set({ auto: auto.checked }));
+const countCache = () => chrome.storage.local.get(null).then((all) => {
+  const n = Object.keys(all).filter((k) => k.startsWith("days:")).length;
+  document.getElementById("cached").textContent = `Кэшэд ${n} тоглоом хадгалагдсан`;
+});
+countCache();
+document.getElementById("clear").addEventListener("click", () => setTimeout(countCache, 300));

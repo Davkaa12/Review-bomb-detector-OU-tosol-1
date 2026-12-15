@@ -33,12 +33,11 @@
 <body>
 <div class="brand">
   <div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
-  <div><h1>Review Bomb Detector</h1><div class="sub">Steam-ийн үнэлгээний довтолгоог илрүүлэгч</div></div>
+  <div><h1>Review Bomb Detector</h1></div>
 </div>
-<p>Steam-ийн тоглоомын хуудсыг нээхэд худалдан авах хэсгийн дээр шалгалтын самбар гарна.</p>
 
 <div class="card">
-  <div class="lbl" id="period-lbl">Шинжлэх хугацаа</div>
+  <div class="lbl" id="period-lbl">Анхдагч хугацаа</div>
   <div class="seg" role="group" aria-labelledby="period-lbl">
     <button type="button" data-p="30" aria-pressed="false">30 хоног</button>
     <button type="button" data-p="60" aria-pressed="false">60 хоног</button>
@@ -47,7 +46,12 @@
 </div>
 
 <div class="card">
-  <div class="lbl">Загварын нарийвчлал · сургалтад ороогүй тоглоом дээр</div>
+  <label class="row" style="cursor:pointer"><span>Хуудас нээхэд автоматаар шалгах</span><input type="checkbox" id="auto" checked></label>
+  <div class="muted" id="cached" style="margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <div class="lbl">Загварын нарийвчлал</div>
   <div class="stats">
     <div><b id="p">—</b><span>Precision</span></div>
     <div><b id="r">—</b><span>Recall</span></div>
@@ -60,7 +64,7 @@
   <button id="clear" type="button" class="ghost">Кэш цэвэрлэх</button>
   <span id="msg" class="muted" aria-live="polite"></span>
 </div>
-<div class="muted">Өгөгдлийн ухааны төсөл (F.ITC351) · Б.Энх-Амгалан, Г.Давааням</div>
+
 <script src="popup.js"></script>
 </body>
 </html>

@@ -29,6 +29,7 @@
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     error: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
   };
   const icon = (name, size = 16) => {
     const s = svgEl("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
@@ -57,13 +58,13 @@
   let period = 30;
   const body = el("div", { class: "rbd-body", "aria-live": "polite" });
   const refresh = el("button", { class: "rbd-iconbtn", type: "button", title: "Дахин шалгах", "aria-label": "Дахин шалгах",
-    onclick: () => start() }, icon("refresh", 15));
+    onclick: () => start(true) }, icon("refresh", 15));
   const seg = el("div", { class: "rbd-seg", role: "group", "aria-label": "Шинжлэх хугацаа" });
   const segBtns = PERIODS.map((p) => {
     const b = el("button", { type: "button", "aria-pressed": "false", onclick: async () => {
       if (p === period) return;
       await chrome.storage.sync.set({ period: p });
-      start();
+      start(true);
     } }, `${p} хоног`);
     seg.append(b);
     return [p, b];
@@ -136,7 +137,7 @@
     [0, maxN / 2, maxN].forEach((v) => grid(y1(v), v >= 1000 ? `${v / 1000}k` : String(v)));
     [0, 0.5, 1].forEach((v) => grid(y2(v), `${v * 100}%`));
     const cap = svgEl("text", { x: L, y: top2 - 10, class: "rbd-cap" });
-    cap.textContent = "Сөрөг хувь  ·  саарал шугам = энэ тоглоомын хэвийн түвшин";
+    cap.textContent = "Сөрөг хувь · саарал = хэвийн түвшин";
     svg.append(cap);
 
     // багана: эерэг (доор) + сөрөг (дээр)
@@ -273,7 +274,7 @@
         cross.setAttribute("x1", xc(i)); cross.setAttribute("x2", xc(i)); cross.setAttribute("visibility", "visible");
         tip.replaceChildren(el("div", { class: "rbd-tip-d" }, day(r.date)),
           row("vis", "Steam-д харагдсан", `${pct(r.recent_all)} · ${steamLabel(r.recent_all, 999).text}`),
-          row("true", "Довтолгоогүй бол", `${pct(r.recent_clean)} · ${steamLabel(r.recent_clean, 999).text}`));
+          row("true", "Бодит үнэлгээ", `${pct(r.recent_clean)} · ${steamLabel(r.recent_clean, 999).text}`));
         tip.hidden = false;
         const rect = svg.getBoundingClientRect(), sc = rect.width / W, px = xc(i) * sc, tw = tip.offsetWidth || 230;
         tip.style.left = `${px > rect.width / 2 ? px - tw - 14 : px + 14}px`;
@@ -291,7 +292,7 @@
     const lab = steamLabel(pos, n);
     return el("div", { class: `rbd-score${hero ? " hero" : ""}` },
       el("div", { class: "rbd-score-l" }, label),
-      el("div", { class: "rbd-score-v" }, pct(pos), el("span", {}, "эерэг")),
+      el("div", { class: "rbd-score-v" }, pct(pos), el("span", {}, "нь эерэг үнэлгээ")),
       el("div", { class: `rbd-steam ${lab.cls}` }, lab.text),
       extra ? el("div", { class: "rbd-score-n" }, extra) : null);
   }
@@ -310,29 +311,25 @@
 
   function comparison(res, nAll, nClean) {
     const card = el("div", { class: "rbd-card" }, el("div", { class: "rbd-card-h" },
-      el("span", { class: "rbd-card-t" }, "Үнэлгээ хэрхэн өөрчлөгдсөн бэ?")));
+      el("span", { class: "rbd-card-t" }, "Үнэлгээний өөрчлөлт")));
     const b = res.before, d = res.during;
     if (b) card.append(cmpRow("Довтолгооноос өмнө", `${short(b.start)}–${short(b.end)} · ${fmt(b.n)} үнэлгээ`, b.pos, b.n));
     if (d) card.append(cmpRow("Довтолгооны өдрүүдэд", `${fmt(d.n)} үнэлгээ`, d.pos, d.n, "bad"));
-    card.append(cmpRow("Steam-д харагдаж буй", `сүүлийн ${res.period} хоног · ${fmt(nAll)} үнэлгээ`, res.posAll, nAll));
-    card.append(cmpRow("Манай системийн бодит үнэлгээ", `довтолгооны өдрүүдийг хассан · ${fmt(nClean)} үнэлгээ`,
+    card.append(cmpRow("Steam-д харагдаж буй", `${res.period} хоног · ${fmt(nAll)} үнэлгээ`, res.posAll, nAll));
+    card.append(cmpRow("Бодит үнэлгээ", `довтолгоогүй · ${fmt(nClean)} үнэлгээ`,
       res.posClean, nClean, "true"));
     const L = (p, n) => `${pct(p)} (${steamLabel(p, n).text})`;
-    card.append(el("p", { class: "rbd-story" },
-      (b ? `Довтолгооноос өмнө ${L(b.pos, b.n)} байсан. ` : "") +
-      (d ? `Довтолгооны өдрүүдэд эерэг хувь ${pct(d.pos)} хүртэл унасан тул Steam одоо ${L(res.posAll, nAll)} гэж харуулж байна. ` : "") +
-      `Довтолгоог хасвал бодит үнэлгээ ${L(res.posClean, nClean)}.`));
+    card.append(el("p", { class: "rbd-story" }, `Steam ${L(res.posAll, nAll)} → довтолгоогүй бол ${L(res.posClean, nClean)}.`));
     // өмнөх хугацаа ч довтолгоотой адил муу бол: шүүмжлэл шинжилсэн хугацаанаас өмнө эхэлсэн байж магадгүй
     if (b && d && b.pos <= d.pos + 0.1) card.append(el("div", { class: "rbd-info" }, icon("error", 15), el("span", {},
-      `Довтолгооноос өмнөх 30 хоногт ч эерэг хувь ${pct(b.pos)} буюу довтолгооны үетэй адил бага байжээ. ` +
-      `Сөрөг давалгаа ${short(b.start)}-аас ч өмнө эхэлсэн байж болох тул «бодит үнэлгээ» нь эдгээр өдрийг ` +
-      `хасаагүй. ${res.period < 90 ? "Илүү урт хугацаагаар (дээрх 60/90 хоног) шалгаж үзнэ үү." : ""}`)));
+      `Өмнөх үед ч эерэг хувь бага (${pct(b.pos)}) — сөрөг давалгаа эрт эхэлсэн байж болно.` +
+      `${res.period < 90 ? " Илүү урт хугацаагаар шалгана уу." : ""}`)));
     const rc = recentChart(res.rows, res.episodes);
     if (rc) {
       card.append(el("div", { class: "rbd-card-h sub" },
         el("span", { class: "rbd-card-t" }, "Steam-ийн «Recent Reviews» өдөр бүр"),
         el("span", { class: "rbd-legend" }, el("span", { class: "rbd-key vis" }), "Steam-д харагдсан",
-          el("span", { class: "rbd-key true" }), "Довтолгоогүй бол")), rc);
+          el("span", { class: "rbd-key true" }), "Бодит үнэлгээ")), rc);
     }
     return card;
   }
@@ -380,117 +377,215 @@
           ...e.news.slice(-3).map(newsLink)));
       } else {
         box.append(el("div", { class: "rbd-why none" }, bomb
-          ? "Хөгжүүлэгчийн албан ёсны мэдэгдэл олдсонгүй — шалтгаан нь гадны мэдээ, маргаан байж болно."
-          : "Албан ёсны мэдэгдэл (шинэчлэлт, хямдрал) олдсонгүй. Steam-ийн улирлын хямдрал, стример, эсвэл зохион " +
-            "байгуулалттай хиймэл эерэг үнэлгээ байж болно — сэтгэгдлийг шалгана уу."));
+          ? "Албан ёсны мэдэгдэл олдсонгүй."
+          : "Албан ёсны мэдэгдэл олдсонгүй — сэтгэгдлийг шалгана уу."));
       }
       if (!bomb && e.news && e.news.length) box.append(el("div", { class: "rbd-tls" },
-        "Сөрөг хувь хэвийн хэвээр тул довтолгоо гэж тооцоогүй; үнэлгээг засварлахгүй."));
+        "Сөрөг хувь хэвийн тул үнэлгээг засаагүй."));
       (e.reviews || []).slice(0, bomb ? 2 : 1).forEach((r) => box.append(quote(r)));
       list.append(el("li", { class: bomb ? "bomb" : "surge" }, el("span", { class: "rbd-tld" }, short(e.start)), box));
     }
     return el("div", { class: "rbd-card" }, el("div", { class: "rbd-card-h" },
-      el("span", { class: "rbd-card-t" }, "Юу болсон бэ? — үйл явдлын дараалал"),
-      el("span", { class: "rbd-legend" }, "Steam-ийн албан мэдэгдэл ба илэрсэн өөрчлөлтүүд")), list);
+      el("span", { class: "rbd-card-t" }, "Үйл явдлын дараалал"),
+      null), list);
   }
 
   function verdict(kind, ic, title, text) {
     return el("div", { class: `rbd-verdict ${kind}` }, el("span", { class: "rbd-vic" }, icon(ic, 20)),
-      el("div", {}, el("div", { class: "rbd-vt" }, title), el("div", { class: "rbd-vs" }, text)));
+      el("div", {}, el("div", { class: "rbd-vt" }, title), text ? el("div", { class: "rbd-vs" }, text) : null));
   }
 
+  // хураалттай самбарын жижиг график: эерэг/сөрөг багана + довтолгооны туузууд
+  function miniChart(rows, eps, surges) {
+    const n = rows.length, max = Math.max(1, ...rows.map((r) => r.n));
+    const wrap = el("div", { class: "rbd-mini" });
+    const plot = el("div", { class: "rbd-mini-plot", role: "img",
+      "aria-label": `Сүүлийн ${n} хоногийн өдөр тутмын үнэлгээ; ${eps.length} довтолгоо тодруулсан` });
+    const idx = new Map(rows.map((r, i) => [r.date, i]));
+    const band = (e, tag, cls) => {
+      const a = idx.get(e.start), b = idx.get(e.end);
+      if (a == null || b == null) return;
+      const left = (a / n) * 100, w = ((b - a + 1) / n) * 100;
+      plot.append(el("div", { class: `rbd-mini-band ${cls}`, style: `left:${left}%;width:${w}%` }),
+        el("span", { class: `rbd-mini-tag ${cls}`, style: `left:${left + w / 2}%` }, tag));
+    };
+    eps.forEach((e, k) => band(e, String(k + 1), "bomb"));
+    surges.forEach((e, k) => band(e, LETTER(k), "surge"));
+    const bars = el("div", { class: "rbd-mini-bars" });
+    const tip = el("div", { class: "rbd-tip", role: "tooltip" });
+    tip.hidden = true;
+    const trow = (cls, label, value) => el("div", { class: "rbd-tip-r" }, cls ? el("span", { class: `rbd-key ${cls}` }) : null,
+      el("span", { class: "l" }, label), el("b", {}, value));
+    rows.forEach((r) => {
+      const col = el("div", { class: "rbd-mini-col" },
+        el("i", { class: "neg", style: `height:${(r.neg / max) * 100}%` }),
+        el("i", { class: "pos", style: `height:${((r.n - r.neg) / max) * 100}%` }));
+      col.addEventListener("mouseenter", () => {
+        tip.replaceChildren(
+          el("div", { class: "rbd-tip-d" }, day(r.date), r.rf ? el("span", { class: "rbd-tag" }, "Довтолгоо") : null),
+          trow("pos", "Эерэг", fmt(r.n - r.neg)), trow("neg", "Сөрөг", fmt(r.neg)),
+          trow("line", "Сөрөг хувь", pct(r.neg_share)), trow("base", "Хэвийн үед", pct(r.base_neg)));
+        tip.hidden = false;
+        const pr = plot.getBoundingClientRect(), cr = col.getBoundingClientRect(), tw = tip.offsetWidth || 190;
+        const cx = cr.left - pr.left + cr.width / 2;
+        tip.style.left = `${cx > pr.width / 2 ? cx - tw - 10 : cx + 10}px`;
+        tip.style.top = "0px";
+      });
+      col.addEventListener("mouseleave", () => { tip.hidden = true; });
+      bars.append(col);
+    });
+    plot.append(bars, tip);
+    const ticks = el("div", { class: "rbd-mini-x" });
+    [0, 0.25, 0.5, 0.75, 1].forEach((f) => ticks.append(el("span", {}, short(rows[Math.min(n - 1, Math.round(f * (n - 1)))].date))));
+    wrap.append(plot, ticks);
+    return wrap;
+  }
+
+  const TABS = [["change", "Өөрчлөлт"], ["daily", "Өдөр тутам"], ["events", "Үйл явдал"]];
+  let ui = { open: false, tab: "change" };
+
   function render(res) {
-    const eps = res.episodes, rows = res.rows;
+    const eps = res.episodes, rows = res.rows, surges = res.surges || [];
     const nAll = rows.reduce((a, r) => a + r.n, 0);
     const nBad = rows.filter((r) => r.rf).reduce((a, r) => a + r.n, 0);
     const nClean = nAll - nBad;
     body.replaceChildren();
 
+    // 1. дүгнэлт + 2 гол тоо
+    const top = el("div", { class: eps.length ? "rbd-grid2" : "rbd-grid2 one" });
     if (eps.length) {
-      const before = steamLabel(res.posAll, nAll).text, after = steamLabel(res.posClean, nClean).text;
-      body.append(verdict("bad", "alert", `${eps.length} удаагийн review bomb илэрлээ`,
-        `Сүүлийн ${res.period} хоногийн ${fmt(nBad)} үнэлгээ (${pct(nBad / nAll)}) зохион байгуулалттай довтолгооны ` +
-        `өдрүүдэд бичигджээ. ` + (before !== after
-          ? `Тэдгээрийг хасвал үнэлгээ «${before}»-ээс «${after}» болно.`
-          : `Тэдгээрийг хасвал эерэг хувь ${pct(res.posAll)}-аас ${pct(res.posClean)} болно.`)));
-      body.append(comparison(res, nAll, nClean));
+      top.append(verdict("bad", "alert", `Review bomb илэрлээ · ${eps.length} довтолгоо`,
+        `Сүүлийн ${res.period} хоногт бичигдсэн бүх үнэлгээний ${pct(nBad / nAll)} нь довтолгоо илэрсэн өдрүүдэд харьяалагдаж байна.`),
+        el("div", { class: "rbd-scores" },
+          scoreCard("Steam-д харагдаж буй", res.posAll, nAll),
+          el("span", { class: "rbd-arrow" }, icon("arrow", 16)),
+          scoreCard("Бодит үнэлгээ", res.posClean, nClean, null, true)));
     } else {
       const bases = rows.map((r) => r.base_neg).filter(Number.isFinite).sort((a, b) => a - b);
       const base = bases.length ? bases[bases.length >> 1] : NaN;
-      body.append(verdict("good", "check", "Review bomb илрээгүй",
-        `Сүүлийн ${res.period} хоногийн үнэлгээ энэ тоглоомын хэвийн хэв маягтай нийцэж байна` +
-        (Number.isFinite(base) ? `: сөрөг хувь ${pct(1 - res.posAll)}, хэвийн үед ${pct(base)}.` : ".")));
-      body.append(el("div", { class: "rbd-scores one" },
-        scoreCard(`Сүүлийн ${res.period} хоногийн үнэлгээ`, res.posAll, nAll, `${fmt(nAll)} үнэлгээ`, true)));
+      top.append(verdict("good", "check", "Review bomb илрээгүй",
+        `Сүүлийн ${res.period} хоног хэвийн` + (Number.isFinite(base) ? ` · сөрөг ${pct(1 - res.posAll)}, хэвийн үед ${pct(base)}` : "") + "."),
+        scoreCard(`${res.period} хоногийн үнэлгээ`, res.posAll, nAll, `${fmt(nAll)} үнэлгээ`, true));
     }
+    body.append(top);
 
-    // хэвийн түвшин өөрөө өндөр бол (удаан үргэлжилсэн шүүмжлэл) тайлбарлана
+    // 2. жижиг график
+    if (rows.length) body.append(miniChart(rows, eps, surges));
+
+    // 3. «Дэлгэрэнгүй» товч + хураалттай хэсэг
+    const detail = el("div", { class: "rbd-detail" });
+    detail.hidden = !ui.open;
+    const toggle = el("button", { class: "rbd-more", type: "button", "aria-expanded": String(ui.open), onclick: () => {
+      ui.open = !ui.open;
+      detail.hidden = !ui.open;
+      toggle.setAttribute("aria-expanded", String(ui.open));
+      toggle.firstChild.textContent = ui.open ? "Хураах" : "Дэлгэрэнгүй харах";
+      chrome.storage.sync.set({ open: ui.open });
+      if (ui.open) showTab(ui.tab);
+    } }, el("span", {}, ui.open ? "Хураах" : "Дэлгэрэнгүй харах"), icon("chevron", 14));
+    body.append(el("div", { class: "rbd-foot" }, toggle,
+      el("span", { class: "rbd-foot-n" }, `${eps.length + surges.length ? `${eps.length + surges.length} үйл явдал` : "Үйл явдалгүй"}`)));
+
+    // 4. табууд (идэвхтэй табыг л зурна)
+    const tabbar = el("div", { class: "rbd-tabs", role: "tablist" });
+    const pane = el("div", { class: "rbd-pane", role: "tabpanel" });
+    const tabBtns = TABS.map(([k, label]) => {
+      const b = el("button", { type: "button", role: "tab", onclick: () => showTab(k) }, label);
+      tabbar.append(b);
+      return [k, b];
+    });
+    function showTab(k) {
+      ui.tab = k;
+      chrome.storage.sync.set({ tab: k });
+      tabBtns.forEach(([t, b]) => b.setAttribute("aria-selected", String(t === k)));
+      pane.replaceChildren();
+      if (k === "change") {
+        if (eps.length) pane.append(comparison(res, nAll, nClean));
+        else pane.append(el("div", { class: "rbd-note" }, "Довтолгоо илрээгүй тул үнэлгээ өөрчлөгдөөгүй."));
+      } else if (k === "daily") {
+        pane.append(el("div", { class: "rbd-card" },
+          el("div", { class: "rbd-card-h" }, el("span", { class: "rbd-card-t" }, "Өдөр тутмын үнэлгээ"),
+            el("span", { class: "rbd-legend" }, el("span", { class: "rbd-key pos" }), "Эерэг", el("span", { class: "rbd-key neg" }), "Сөрөг",
+              eps.length ? el("span", { class: "rbd-key band" }) : null, eps.length ? "Довтолгоо" : null,
+              surges.length ? el("span", { class: "rbd-key sband" }) : null, surges.length ? "Өсөлт" : null)),
+          chart(rows, eps, surges)));
+      } else {
+        pane.append(timeline(res) || el("div", { class: "rbd-note" }, "Тэмдэглэх үйл явдал олдсонгүй."));
+      }
+    }
     const bs = rows.map((r) => r.base_neg).filter(Number.isFinite).sort((a, b) => a - b);
     const baseMed = bs.length ? bs[bs.length >> 1] : NaN;
-    if (baseMed >= 0.4) {
-      body.append(el("div", { class: "rbd-info" }, icon("error", 15), el("span", {},
-        `Энэ тоглоомын сөрөг хувь өмнөх 30 гаруй хоногт ч өндөр (${pct(baseMed)}) байсан тул «хэвийн түвшин» өөрөө өссөн. ` +
-        "Ийм үед урт хугацааны шүүмжлэл ба довтолгоог ялгахад хэцүү — илрүүлэлт зөвхөн хэвийнээс дээш гарсан өдрүүдийг тэмдэглэнэ.")));
-    }
-
-    if (rows.length) {
-      body.append(el("div", { class: "rbd-card" },
-        el("div", { class: "rbd-card-h" },
-          el("span", { class: "rbd-card-t" }, "Өдөр тутмын үнэлгээ"),
-          el("span", { class: "rbd-legend" },
-            el("span", { class: "rbd-key pos" }), "Эерэг",
-            el("span", { class: "rbd-key neg" }), "Сөрөг",
-            eps.length ? el("span", { class: "rbd-key band" }) : null, eps.length ? "Довтолгоо" : null,
-            res.surges?.length ? el("span", { class: "rbd-key sband" }) : null, res.surges?.length ? "Эерэг өсөлт" : null)),
-        chart(rows, eps, res.surges || [])));
-    }
-
-    const tl = timeline(res);
-    if (tl) body.append(tl);
-
     const z = res.zEpisodes.length ? res.zEpisodes.map((e) => range(e.start, e.end)).join(", ") : "илрээгүй";
-    body.append(el("details", { class: "rbd-how" },
-      el("summary", {}, "Энэ хэрхэн тооцогддог вэ?"),
-      el("div", {},
-        el("p", {}, "Өдөр бүрийн үнэлгээний тоо ба сөрөг хувийг тухайн тоглоомын хэвийн түвшинтэй (7 хоногийг алгасаад өмнөх " +
-          "30 хоногийн медиан) харьцуулна. Үнэлгээ огцом олширч, зэрэг сөрөг хувь хэвийнээсээ хэт өссөн өдрийг довтолгоо гэж үзнэ. " +
-          "Хямдрал, шинэчлэлтээр зөвхөн эерэг үнэлгээ олширвол довтолгоо гэж тооцохгүй."),
-        el("p", {}, `Загвар: Valve-ийн «off-topic review activity» тэмдэглэгээнд суралцсан Random Forest (${res.model.nTrees} мод). ` +
-          `Сургалтад ороогүй тоглоом дээр precision ${res.model.cv.precision}, recall ${res.model.cv.recall}, ` +
-          `F1 ${res.model.cv.f1}. Энгийн z-score дүрмээр: ${z}.`),
-        el("p", { class: "muted" }, "Илрүүлэлт нь «сэжигтэй» гэсэн дохио, баталгаа биш: жинхэнэ олон нийтийн шүүмжлэл ч ижил " +
-          "хэлбэртэй харагдаж болно. Тухайн өдрүүдийн сэтгэгдлийг уншиж шийдээрэй."))));
+    detail.append(tabbar, pane,
+      baseMed >= 0.4 ? el("div", { class: "rbd-info" }, icon("error", 15), el("span", {},
+        `Сөрөг хувь өмнө нь ч өндөр (${pct(baseMed)}) байсан тул «хэвийн түвшин» өссөн; зөвхөн түүнээс дээш өдрүүд тэмдэглэгдэнэ.`)) : null,
+      el("details", { class: "rbd-how" }, el("summary", {}, "Хэрхэн тооцогддог вэ?"),
+        el("div", {},
+          el("p", {}, "Өдрийн үнэлгээний тоо, сөрөг хувийг тоглоомын хэвийн түвшинтэй (өмнөх 30 хоногийн медиан) харьцуулна."),
+          el("p", {}, `Random Forest (${res.model.nTrees} мод): precision ${res.model.cv.precision}, recall ${res.model.cv.recall}, ` +
+            `F1 ${res.model.cv.f1}. z-score: ${z}.`),
+          el("p", { class: "muted" }, "Энэ нь «сэжигтэй» гэсэн дохио — сэтгэгдлийг уншиж шийдээрэй."))));
+    body.append(detail);
+    if (ui.open) showTab(ui.tab);
   }
 
-  function loading(done, total) {
+  let timer = null, cancelled = false, port = null;
+  function loading(done, total, t0) {
     const p = total ? done / total : 0;
+    const left = total && done > 2 ? Math.max(1, Math.round(((Date.now() - t0) / done) * (total - done) / 1000)) : null;
     body.replaceChildren(el("div", { class: "rbd-loading" },
-      el("div", { class: "rbd-lt" }, total ? `Steam-ээс өдөр тутмын үнэлгээ татаж байна · ${done}/${total} өдөр` : "Шалгаж байна…"),
+      el("div", { class: "rbd-lrow" },
+        el("div", { class: "rbd-lt" }, total ? `Татаж байна · ${done}/${total} өдөр` : "Шалгаж байна…"),
+        el("button", { class: "rbd-retry ghost", type: "button", onclick: cancel }, "Цуцлах")),
       el("div", { class: "rbd-progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100",
         "aria-valuenow": String(Math.round(p * 100)) }, el("b", { style: `width:${Math.max(3, p * 100)}%` })),
-      el("div", { class: "rbd-ls" }, "Анх удаа 30–60 секунд болно. Дараагийн удаа кэшээс шууд гарна.")));
+      el("div", { class: "rbd-ls" }, left ? `~${left} секунд үлдсэн` : "Анх удаа 30–60 секунд, дараа нь кэшээс."),
+      el("div", { class: "rbd-skel" }, el("i"), el("i"), el("i"))));
   }
 
   function fail(message) {
-    const v = verdict("err", "error", "Шалгаж чадсангүй", message);
-    v.lastChild.append(el("button", { class: "rbd-retry", type: "button", onclick: () => start() }, "Дахин оролдох"));
+    const v = verdict("err", "error", "Шалгаж чадсангүй", "Steam-тэй холбогдож чадсангүй. Түр хүлээгээд дахин оролдоно уу.");
+    v.lastChild.append(el("button", { class: "rbd-retry", type: "button", onclick: () => start() }, "Дахин оролдох"),
+      el("details", { class: "rbd-how" }, el("summary", {}, "Техникийн мэдээлэл"), el("div", {}, el("p", { class: "muted" }, String(message)))));
     body.replaceChildren(v);
   }
 
-  async function start() {
-    ({ period } = await chrome.storage.sync.get({ period: 30 }));
+  function manual() {
+    body.replaceChildren(el("div", { class: "rbd-manual" },
+      el("span", {}, "Автомат шалгалт унтраалттай."),
+      el("button", { class: "rbd-retry", type: "button", onclick: () => start(true) }, "Шалгах")));
+  }
+
+  function cancel() {
+    cancelled = true;
+    if (port) port.disconnect();
+    port = null;
+    refresh.disabled = false;
+    segBtns.forEach(([, b]) => (b.disabled = false));
+    manual();
+  }
+
+  async function start(force = false) {
+    const st = await chrome.storage.sync.get({ period: 30, auto: true, open: false, tab: "change" });
+    period = st.period;
+    ui = { open: st.open, tab: st.tab };
     setPeriodUI();
-    loading(0, 0);
+    if (!st.auto && !force) { manual(); return; }
+    cancelled = false;
+    const t0 = Date.now();
+    loading(0, 0, t0);
     refresh.disabled = true;
     segBtns.forEach(([, b]) => (b.disabled = true));
-    const port = chrome.runtime.connect({ name: "rbd" });
-    const finish = () => { refresh.disabled = false; segBtns.forEach(([, b]) => (b.disabled = false)); port.disconnect(); };
-    port.onMessage.addListener((msg) => {
-      if (msg.type === "progress" && msg.total) loading(msg.done, msg.total);
+    port = chrome.runtime.connect({ name: "rbd" });
+    const p = port;
+    const finish = () => { refresh.disabled = false; segBtns.forEach(([, b]) => (b.disabled = false)); p.disconnect(); };
+    p.onMessage.addListener((msg) => {
+      if (cancelled) return;
+      if (msg.type === "progress" && msg.total) loading(msg.done, msg.total, t0);
       else if (msg.type === "result") { render(msg.result); finish(); }
       else if (msg.type === "error") { fail(msg.message); finish(); }
     });
-    port.postMessage({ type: "analyze", appid });
+    p.postMessage({ type: "analyze", appid });
   }
 
   start();
