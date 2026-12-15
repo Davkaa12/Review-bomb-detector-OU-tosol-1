@@ -111,6 +111,7 @@ python src/export_extension_model.py   # -> extension/model.js
 node extension/test/parity.mjs         # JS = Python эсэхийг шалгана
 ```
 Суулгах: `chrome://extensions` → Developer mode → Load unpacked → `extension/`. Дэлгэрэнгүй: [extension/README.md](extension/README.md).
+Бодит Chrome 158 дээр Helldivers 2 (3 довтолгоо илэрсэн), Elden Ring, Stardew Valley (хуурамч дохиогүй) хуудсаар шалгасан.
 
 ## 7. Өөрийн өгөгдлөөр бодит үнэлгээ гаргах (дурын бүтээгдэхүүн)
 Хэрэглэгч ямар ч бүтээгдэхүүний үнэлгээний файлыг (CSV / Excel / JSON) оруулна. Систем:
